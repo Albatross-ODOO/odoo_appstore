@@ -20,8 +20,8 @@ Track what your field sales representatives do during the day:
 """,
     'author': 'Albatross',
     'license': 'OPL-1',
-    'price': 19.99,
-    'currency': 'EUR',
+    'price': 30.0,
+    'currency': 'USD',
 
     'depends': ['base', 'web', 'crm'],
 
@@ -49,6 +49,7 @@ Track what your field sales representatives do during the day:
     },
 
     'images': [
+        'static/description/banner_bf.gif',
         'static/description/banner.png',
     ],
 
