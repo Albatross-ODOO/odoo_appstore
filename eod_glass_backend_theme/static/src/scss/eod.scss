@@ -210,6 +210,9 @@ body.o_aic_theme.o_aic_skin_eod {
                 &:hover::after { background-color: var(--gl-pane-hi); }
                 &.o_data_row_selected { > td { box-shadow: none !important; } &::after { background-color: var(--nm-active-tint); box-shadow: inset 0 0 0 1.5px rgba(var(--nm-brand-rgb), .45); } }
                 &.o_selected_row { > td, > td:first-child, > td:last-child { box-shadow: none !important; background-color: transparent !important; } &::after { box-shadow: var(--nm-raised-sm), 0 0 0 1.5px var(--nm-action); } }
+                // every row is its own stacking context (isolation), so the rows below paint over the open
+                // autocomplete / dropdown of the row being edited: the row being worked in rises above its siblings
+                &.o_selected_row, &:focus-within, &:has(.o-autocomplete--dropdown-menu, .dropdown-menu.show) { z-index: 4; }
                 &.o_dragged::after { box-shadow: var(--nm-raised-lg); }
             }
             tbody > tr.o_group_header { > td, > th { box-shadow: none !important; height: 44px; font-weight: 600; vertical-align: middle; } &::after { background-color: var(--nm-well-bg); box-shadow: var(--nm-inset-sm); } }

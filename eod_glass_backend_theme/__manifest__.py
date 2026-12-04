@@ -25,7 +25,7 @@ EOD stands for End Of Day: the moment your team reaches with nothing left open. 
 Community and Enterprise. Installing it on a database that has the earlier Glass look, the earlier six-module EOD package or
 EOD - Backend Theme (web_theme_eod) keeps every setting.
 """,
-    "version": "20.0.4.0.1",
+    "version": "20.0.4.0.2",
     "category": "Themes/Backend",
     "author": "Albatross",
     "website": "https://albatross.work/",
