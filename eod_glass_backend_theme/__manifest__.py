@@ -32,7 +32,7 @@ EOD - Backend Theme (web_theme_eod) keeps every setting.
     "support": "connect@albatross.work",
     "live_test_url": "https://eod.orangeorange.co",
     "license": "OPL-1",
-    "price": 109.0,
+    "price": 129.0,
     "currency": "USD",
     "depends": [
         "web",
