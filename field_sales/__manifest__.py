@@ -50,7 +50,7 @@ Track what your field sales representatives do during the day:
     },
 
     'images': [
-        'static/description/banner_bf.gif',
+        'static/description/banner_xmas.gif',
         'static/description/banner.png',
     ],
 
