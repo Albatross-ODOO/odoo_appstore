@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form_policy" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.inherit.policy</field>
+        <field name="model">res.config.settings</field>
+        <field name="priority" eval="75"/>
+        <field name="inherit_id" ref="base.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//form" position="inside">
+                <app data-string="Policies &amp; Circulars" string="Policies &amp; Circulars" name="hr_policy_circular"
+                     groups="hr_policy_circular.group_policy_manager">
+                    <block title="Acknowledgement" name="policy_ack_block">
+                        <setting id="policy_declaration_setting" string="Default Declaration" company_dependent="1"
+                                 help="The wording the employee confirms. Editable per document before circulation.">
+                            <div class="content-group mt-2">
+                                <field name="policy_declaration_text" nolabel="1" class="w-100"/>
+                            </div>
+                        </setting>
+                        <setting id="policy_due_setting" string="Due Date" company_dependent="1"
+                                 help="Days the employee has to acknowledge, counted from the circulation.">
+                            <div class="content-group">
+                                <div class="row mt8"><label for="policy_due_days" class="col-lg-6 o_light_label"/><field name="policy_due_days" class="col-lg-3"/></div>
+                            </div>
+                        </setting>
+                        <setting id="policy_require_approval_setting" string="Approval Before Circulation" company_dependent="1"
+                                 help="Circulate opens only after the approver entered the one-time code emailed to them (Approval tab). The approval is logged with the approver's address, the date and the time.">
+                            <field name="policy_require_approval"/>
+                        </setting>
+                        <setting id="policy_method_setting" string="Validation Method" company_dependent="1"
+                                 help="Default asked when a document is circulated. E-signature needs the Sign app (Enterprise edition).">
+                            <field name="policy_sign_installed" invisible="1"/>
+                            <field name="policy_default_method" widget="radio" nolabel="1" invisible="not policy_sign_installed"/>
+                            <div class="text-muted" invisible="policy_sign_installed">Declaration tick (the Sign app is not installed).</div>
+                            <div class="content-group" invisible="not policy_sign_installed">
+                                <div class="row mt8"><label for="policy_sign_page" class="col-lg-5 o_light_label"/><field name="policy_sign_page" class="col-lg-6"/></div>
+                                <div class="row mt8"><label for="policy_sign_corner" class="col-lg-5 o_light_label"/><field name="policy_sign_corner" class="col-lg-6"/></div>
+                            </div>
+                        </setting>
+                    </block>
+                    <block title="Channels" name="policy_channel_block">
+                        <setting id="policy_channel_email_setting" string="Email" company_dependent="1" help="Request, reminders and codes by email to the employee's work email.">
+                            <field name="policy_channel_email"/>
+                        </setting>
+                        <setting id="policy_channel_whatsapp_setting" string="WhatsApp" company_dependent="1"
+                                 help="Needs the WhatsApp app and the approved templates created by this module.">
+                            <field name="policy_whatsapp_installed" invisible="1"/>
+                            <field name="policy_channel_whatsapp"/>
+                            <div class="text-muted" invisible="policy_whatsapp_installed">The WhatsApp app is not installed; this channel stays off.</div>
+                        </setting>
+                        <setting id="policy_channel_sms_setting" string="SMS" company_dependent="1" help="Needs the SMS app and credits.">
+                            <field name="policy_sms_installed" invisible="1"/>
+                            <field name="policy_channel_sms"/>
+                            <div class="text-muted" invisible="policy_sms_installed">The SMS app is not installed; this channel stays off.</div>
+                        </setting>
+                        <setting id="policy_secure_link_setting" string="Secure Link Without Login" company_dependent="1"
+                                 help="Employees without a login open their personal link after a one-time code sent to their own number or email.">
+                            <field name="policy_secure_link"/>
+                            <div class="content-group" invisible="not policy_secure_link">
+                                <div class="row mt8"><label for="policy_otp_minutes" class="col-lg-6 o_light_label"/><field name="policy_otp_minutes" class="col-lg-3"/></div>
+                            </div>
+                        </setting>
+                    </block>
+                    <block title="Reminders &amp; Escalation" name="policy_reminder_block">
+                        <setting id="policy_reminder_setting" string="Reminder Plan" company_dependent="1"
+                                 help="Defaults copied to every new document; editable per document.">
+                            <div class="content-group">
+                                <div class="row mt8"><label for="policy_reminder_first_days" class="col-lg-7 o_light_label"/><field name="policy_reminder_first_days" class="col-lg-3"/></div>
+                                <div class="row mt8"><label for="policy_reminder_every_days" class="col-lg-7 o_light_label"/><field name="policy_reminder_every_days" class="col-lg-3"/></div>
+                                <div class="row mt8"><label for="policy_reminder_max" class="col-lg-7 o_light_label"/><field name="policy_reminder_max" class="col-lg-3"/></div>
+                                <div class="row mt8"><label for="policy_send_hour" class="col-lg-7 o_light_label"/><field name="policy_send_hour" widget="float_time" class="col-lg-3"/></div>
+                            </div>
+                        </setting>
+                        <setting id="policy_escalation_setting" string="Escalation" company_dependent="1"
+                                 help="One message per Reporting Manager listing their pending employees, HR copies in copy.">
+                            <div class="content-group">
+                                <div class="row mt8"><label for="policy_escalation_days" class="col-lg-7 o_light_label"/><field name="policy_escalation_days" class="col-lg-3"/></div>
+                                <div class="row mt8"><label for="policy_escalation_repeat_days" class="col-lg-7 o_light_label"/><field name="policy_escalation_repeat_days" class="col-lg-3"/></div>
+                                <div class="row mt8"><label for="policy_hr_user_ids" class="col-lg-12 o_light_label"/></div>
+                                <field name="policy_hr_user_ids" widget="many2many_tags" nolabel="1"/>
+                            </div>
+                        </setting>
+                    </block>
+                </app>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="action_policy_settings" model="ir.actions.act_window">
+        <field name="name">Settings</field>
+        <field name="res_model">res.config.settings</field>
+        <field name="view_mode">form</field>
+        <field name="target">current</field>
+        <field name="context">{'module': 'hr_policy_circular', 'bin_size': False}</field>
+    </record>
+</odoo>

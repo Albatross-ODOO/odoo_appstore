@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_policy_circulate_wizard_form" model="ir.ui.view">
+        <field name="name">policy.circulate.wizard.form</field>
+        <field name="model">policy.circulate.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Circulate">
+                <field name="document_id" invisible="1"/>
+                <field name="sign_available" invisible="1"/>
+                <field name="no_email_count" invisible="1"/>
+                <field name="no_login_count" invisible="1"/>
+                <field name="no_phone_count" invisible="1"/>
+                <div class="alert alert-info mb-3" role="status">
+                    This will create one acknowledgement request for each of the
+                    <b><field name="audience_count" class="oe_inline"/></b> employee(s) below and notify them by
+                    <field name="channels_text" class="oe_inline"/>.
+                </div>
+                <group>
+                    <group>
+                        <field name="due_date"/>
+                        <field name="validation_method" widget="radio" invisible="not sign_available"/>
+                    </group>
+                    <group>
+                        <div colspan="2" class="text-muted">
+                            <p invisible="validation_method != 'esign'">
+                                <b>E-signature:</b> every employee signs the PDF through the Sign app. The signed copy
+                                and its certificate are kept on the request. An email address is needed on the
+                                employee for the signature request.
+                            </p>
+                            <p invisible="validation_method != 'tick'">
+                                <b>Declaration tick:</b> the employee reads the PDF, ticks the declaration and
+                                submits. Time, login, device and file fingerprint are recorded.
+                            </p>
+                        </div>
+                    </group>
+                </group>
+                <div class="alert alert-warning" role="alert" invisible="not no_email_count and not no_login_count and not no_phone_count">
+                    <span invisible="not no_login_count"><b><field name="no_login_count" class="oe_inline"/></b> employee(s) have no login. </span>
+                    <span invisible="not no_email_count"><b><field name="no_email_count" class="oe_inline"/></b> have no work email. </span>
+                    <span invisible="not no_phone_count"><b><field name="no_phone_count" class="oe_inline"/></b> have no mobile number. </span>
+                    Channels they lack are skipped and shown in the delivery log; use <i>Create Logins</i> or the
+                    secure-link setting for employees without a login.
+                </div>
+                <field name="employee_ids" widget="many2many_tags" readonly="1" options="{'no_create': True}"/>
+                <footer>
+                    <button name="action_confirm" string="Circulate" type="object" class="btn-primary" data-hotkey="q"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel" data-hotkey="x"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

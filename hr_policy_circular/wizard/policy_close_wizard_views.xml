@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_policy_close_wizard_form" model="ir.ui.view">
+        <field name="name">policy.close.wizard.form</field>
+        <field name="model">policy.close.wizard</field>
+        <field name="arch" type="xml">
+            <form>
+                <field name="document_id" invisible="1"/>
+                <field name="mode" invisible="1"/>
+                <field name="open_count" invisible="1"/>
+                <div class="alert alert-warning" role="alert" invisible="mode != 'force_close'">
+                    <b><field name="open_count" class="oe_inline"/></b> employee(s) have not acknowledged. They will be
+                    recorded as <i>Not acknowledged at closure</i> with the reason below, and the document becomes read-only.
+                </div>
+                <div class="alert alert-info" role="status" invisible="mode != 'reopen'">
+                    <b><field name="open_count" class="oe_inline"/></b> request(s) recorded as not acknowledged will be
+                    open again and the document goes back to <i>In Circulation</i>. The reopening is logged.
+                </div>
+                <div class="alert alert-warning" role="alert" invisible="mode != 'cancel'">
+                    The document is cancelled. Open requests are closed as not acknowledged and no more messages go out.
+                </div>
+                <group>
+                    <field name="reason" placeholder="Why? This is kept on the document and in the register."/>
+                    <field name="open_employee_ids" widget="many2many_tags" readonly="1" invisible="not open_count"/>
+                </group>
+                <footer>
+                    <button name="action_confirm" string="Force Close" type="object" class="btn-primary" invisible="mode != 'force_close'"/>
+                    <button name="action_confirm" string="Reopen" type="object" class="btn-primary" invisible="mode != 'reopen'"/>
+                    <button name="action_confirm" string="Cancel Document" type="object" class="btn-primary" invisible="mode != 'cancel'"/>
+                    <button string="Back" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

@@ -1,0 +1,25 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_policy_document_type_user,policy.document.type user,model_policy_document_type,base.group_user,1,0,0,0
+access_policy_document_type_officer,policy.document.type officer,model_policy_document_type,hr_policy_circular.group_policy_officer,1,0,0,0
+access_policy_document_type_manager,policy.document.type manager,model_policy_document_type,hr_policy_circular.group_policy_manager,1,1,1,1
+access_policy_document_tag_user,policy.document.tag user,model_policy_document_tag,base.group_user,1,0,0,0
+access_policy_document_tag_officer,policy.document.tag officer,model_policy_document_tag,hr_policy_circular.group_policy_officer,1,1,1,0
+access_policy_document_tag_manager,policy.document.tag manager,model_policy_document_tag,hr_policy_circular.group_policy_manager,1,1,1,1
+access_policy_document_officer,policy.document officer,model_policy_document,hr_policy_circular.group_policy_officer,1,1,1,1
+access_policy_document_manager,policy.document manager,model_policy_document,hr_policy_circular.group_policy_manager,1,1,1,1
+access_policy_document_user,policy.document employee or reporting manager,model_policy_document,base.group_user,1,0,0,0
+access_policy_document_portal,policy.document portal employee,model_policy_document,base.group_portal,1,0,0,0
+access_policy_acknowledgement_officer,policy.acknowledgement officer,model_policy_acknowledgement,hr_policy_circular.group_policy_officer,1,1,1,0
+access_policy_acknowledgement_manager,policy.acknowledgement manager,model_policy_acknowledgement,hr_policy_circular.group_policy_manager,1,1,1,1
+access_policy_acknowledgement_user,policy.acknowledgement employee or reporting manager,model_policy_acknowledgement,base.group_user,1,0,0,0
+access_policy_acknowledgement_portal,policy.acknowledgement portal employee,model_policy_acknowledgement,base.group_portal,1,0,0,0
+access_policy_notification_log_officer,policy.notification.log officer,model_policy_notification_log,hr_policy_circular.group_policy_officer,1,1,1,0
+access_policy_notification_log_manager,policy.notification.log manager,model_policy_notification_log,hr_policy_circular.group_policy_manager,1,1,1,1
+access_policy_notification_log_user,policy.notification.log employee or reporting manager,model_policy_notification_log,base.group_user,1,0,0,0
+access_policy_circulate_wizard,policy.circulate.wizard,model_policy_circulate_wizard,hr_policy_circular.group_policy_officer,1,1,1,1
+access_policy_close_wizard,policy.close.wizard,model_policy_close_wizard,hr_policy_circular.group_policy_officer,1,1,1,1
+access_policy_exempt_wizard,policy.exempt.wizard,model_policy_exempt_wizard,hr_policy_circular.group_policy_officer,1,1,1,1
+access_policy_acknowledge_wizard,policy.acknowledge.wizard,model_policy_acknowledge_wizard,base.group_user,1,1,1,1
+access_policy_approval_wizard,policy.approval.wizard,model_policy_approval_wizard,hr_policy_circular.group_policy_officer,1,1,1,1
+access_policy_department_coverage_hr,policy.department.coverage hr user,model_policy_department_coverage,hr.group_hr_user,1,0,0,0
+access_policy_otp_nobody,policy.otp (server only),model_policy_otp,base.group_system,0,0,0,0

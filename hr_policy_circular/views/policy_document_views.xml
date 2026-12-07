@@ -1,0 +1,373 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_policy_document_form" model="ir.ui.view">
+        <field name="name">policy.document.form</field>
+        <field name="model">policy.document</field>
+        <field name="arch" type="xml">
+            <form string="Policy / Circular">
+                <header>
+                    <button name="action_open_circulate_wizard" string="Circulate" type="object" class="btn-primary"
+                            invisible="state != 'draft' or (require_approval and approval_state != 'approved')" data-hotkey="q"/>
+                    <button name="action_close" string="Close" type="object" class="btn-primary"
+                            invisible="state != 'circulation'"/>
+                    <button name="action_refresh_audience" string="Add Employees" type="object"
+                            invisible="state != 'circulation'"
+                            help="Create requests for audience members who have none yet (late joiners, widened audience)."/>
+                    <button name="action_remind_all" string="Remind All Pending" type="object"
+                            invisible="state != 'circulation'"/>
+                    <button name="action_open_close_wizard" string="Force Close" type="object"
+                            invisible="state != 'circulation'" groups="hr_policy_circular.group_policy_manager"/>
+                    <button name="action_retry_sign_requests" string="Create Signature Requests" type="object"
+                            invisible="state != 'circulation' or validation_method != 'esign' or not sign_error_count"/>
+                    <button name="action_sync_sign" string="Refresh Signatures" type="object"
+                            invisible="state != 'circulation' or validation_method != 'esign'"
+                            help="Pull the latest signatures from the Sign app (they normally arrive by themselves)."/>
+                    <button name="action_create_logins" string="Create Logins" type="object"
+                            invisible="state != 'circulation'"
+                            help="Create free portal logins for employees of the audience who have an email but no login."/>
+                    <button name="action_export_register" string="Register (Excel)" type="object"
+                            invisible="state == 'draft'"/>
+                    <button name="action_open_reopen_wizard" string="Reopen" type="object"
+                            invisible="state != 'closed'" groups="hr_policy_circular.group_policy_manager"/>
+                    <button name="action_open_cancel_wizard" string="Cancel" type="object"
+                            invisible="state not in ('draft', 'circulation')"/>
+                    <button name="action_set_draft" string="Back to Draft" type="object" invisible="state != 'cancelled'"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,circulation,closed"/>
+                </header>
+                <sheet>
+                    <field name="require_approval" invisible="1"/>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_acknowledgements" type="object" class="oe_stat_button" icon="fa-check-square-o"
+                                invisible="not ack_total">
+                            <div class="o_stat_info">
+                                <span class="o_stat_value"><field name="ack_done"/> / <field name="ack_total"/></span>
+                                <span class="o_stat_text">Acknowledged</span>
+                            </div>
+                        </button>
+                        <button name="action_view_acknowledgements" type="object" class="oe_stat_button" icon="fa-clock-o"
+                                invisible="not ack_overdue" context="{'search_default_filter_overdue': 1}">
+                            <div class="o_stat_info">
+                                <span class="o_stat_value text-danger"><field name="ack_overdue"/></span>
+                                <span class="o_stat_text">Overdue</span>
+                            </div>
+                        </button>
+                    </div>
+                    <widget name="web_ribbon" title="Closed" bg_color="text-bg-success" invisible="state != 'closed'"/>
+                    <widget name="web_ribbon" title="Cancelled" bg_color="text-bg-danger" invisible="state != 'cancelled'"/>
+                    <div class="oe_title">
+                        <div class="text-muted"><field name="name" readonly="1" class="oe_inline"/></div>
+                        <h1><field name="title" placeholder="e.g. Leave Policy 2026" readonly="state == 'closed'"/></h1>
+                    </div>
+                    <group>
+                        <group name="identity">
+                            <field name="type_id" readonly="state != 'draft'" options="{'no_create': True}"/>
+                            <field name="tag_ids" widget="many2many_tags" options="{'color_field': 'color'}"/>
+                            <field name="version" readonly="state == 'closed'"/>
+                            <field name="supersedes_id" readonly="state == 'closed'" options="{'no_create': True}"/>
+                            <field name="superseded_by_ids" widget="many2many_tags" readonly="1" invisible="not superseded_by_ids"/>
+                            <field name="effective_date" readonly="state == 'closed'"/>
+                            <field name="review_date"/>
+                        </group>
+                        <group name="rules">
+                            <field name="company_id" groups="base.group_multi_company" readonly="state != 'draft'"/>
+                            <field name="sign_available" invisible="1"/>
+                            <field name="sign_error_count" invisible="1"/>
+                            <field name="validation_method" widget="radio" options="{'horizontal': true}"
+                                   readonly="state != 'draft'" invisible="not sign_available"/>
+                            <field name="due_days" invisible="state != 'draft'"/>
+                            <field name="due_date" invisible="state == 'draft'" readonly="state in ('closed', 'cancelled')"/>
+                            <field name="circulated_on" invisible="not circulated_on"/>
+                            <field name="circulated_by_id" invisible="not circulated_by_id"/>
+                            <field name="completion_pct" widget="progressbar" invisible="state == 'draft'"/>
+                        </group>
+                    </group>
+                    <div class="alert alert-warning" role="alert"
+                         invisible="state != 'draft' or not require_approval or approval_state == 'approved'">
+                        <b>Approval needed before circulation.</b> Approval tab: enter the approver's email, press
+                        <b>Send Code</b>, then <b>Enter Code</b> with the 6 digits the approver received. The Circulate
+                        button appears once the document is approved.
+                    </div>
+                    <notebook>
+                        <page name="document" string="Document">
+                            <group>
+                                <group>
+                                    <field name="pdf_filename" invisible="1"/>
+                                    <field name="pdf_file" widget="pdf_viewer" filename="pdf_filename" readonly="state != 'draft'"
+                                           options="{'accepted_file_extensions': '.pdf'}"/>
+                                    <field name="pdf_checksum" invisible="not pdf_checksum"/>
+                                </group>
+                                <group>
+                                    <field name="annex_ids" widget="many2many_binary" readonly="state == 'closed'"/>
+                                </group>
+                            </group>
+                            <group string="Summary shown to employees">
+                                <field name="summary" nolabel="1" colspan="2" readonly="state == 'closed'"
+                                       placeholder="A few lines on what the document is about and what changes."/>
+                            </group>
+                            <group string="Declaration">
+                                <field name="declaration_text" nolabel="1" colspan="2" readonly="state != 'draft'"
+                                       help="The exact wording the employee confirms. It is stored with every acknowledgement."/>
+                            </group>
+                        </page>
+                        <page name="audience" string="Audience">
+                            <div class="alert alert-info" role="status" invisible="state != 'draft'">
+                                Pick who must read the document. The counter shows how many employees will get a request.
+                                Sub-departments are included unless unticked. Excluded employees never receive a request.
+                            </div>
+                            <div class="alert alert-warning d-flex align-items-center justify-content-between gap-3" role="status"
+                                 invisible="not unassigned_count or state in ('closed', 'cancelled')">
+                                <span><field name="unassigned_count" class="fw-bold me-1"/> employee(s) have no department, so a
+                                    document sent to departments never reaches them. Set it under Department Mapping.</span>
+                                <button name="action_view_unassigned" type="object" string="See who"
+                                        class="btn btn-sm btn-warning text-nowrap" icon="fa-users"/>
+                            </div>
+                            <group>
+                                <group>
+                                    <field name="all_employees" readonly="state in ('closed', 'cancelled')"/>
+                                    <field name="employee_ids" widget="many2many_tags" invisible="all_employees"
+                                           readonly="state in ('closed', 'cancelled')" options="{'no_create': True}"/>
+                                    <field name="department_ids" widget="many2many_tags" invisible="all_employees"
+                                           readonly="state in ('closed', 'cancelled')" options="{'no_create': True}"
+                                           context="{'list_view_ref': 'hr_policy_circular.view_department_list_policy_picker'}"/>
+                                    <field name="include_sub_departments" invisible="all_employees or not department_ids"
+                                           readonly="state in ('closed', 'cancelled')"/>
+                                    <field name="location_ids" widget="many2many_tags" invisible="all_employees"
+                                           readonly="state in ('closed', 'cancelled')" options="{'no_create': True}"/>
+                                    <field name="job_ids" widget="many2many_tags" invisible="all_employees"
+                                           readonly="state in ('closed', 'cancelled')" options="{'no_create': True}"/>
+                                    <field name="category_ids" widget="many2many_tags" invisible="all_employees"
+                                           readonly="state in ('closed', 'cancelled')" options="{'no_create': True}"/>
+                                </group>
+                                <group>
+                                    <field name="audience_company_ids" widget="many2many_tags" groups="base.group_multi_company"
+                                           readonly="state in ('closed', 'cancelled')"/>
+                                    <field name="exclude_employee_ids" widget="many2many_tags"
+                                           readonly="state in ('closed', 'cancelled')" options="{'no_create': True}"/>
+                                    <label for="audience_count" string="Will reach"/>
+                                    <div class="o_row">
+                                        <field name="audience_count"/>
+                                        <button name="action_view_audience" type="object" string="View employees"
+                                                class="btn btn-link p-0" icon="fa-arrow-right" invisible="not audience_count"
+                                                help="See who will get a request, department-wise. Someone missing or wrongly placed? Fix it under Department Mapping."/>
+                                    </div>
+                                    <field name="ack_total" string="Requests created" invisible="state == 'draft'"/>
+                                </group>
+                            </group>
+                        </page>
+                        <page name="acknowledgements" string="Acknowledgements" invisible="state == 'draft'">
+                            <field name="ack_ids" readonly="1" context="{'default_document_id': id}">
+                                <list decoration-success="state == 'acknowledged'" decoration-danger="state == 'overdue'"
+                                      decoration-muted="state in ('exempted', 'not_acknowledged')" create="false" delete="false">
+                                    <field name="employee_id"/>
+                                    <field name="department_id" optional="show"/>
+                                    <field name="job_id" optional="hide"/>
+                                    <field name="work_location_id" optional="hide"/>
+                                    <field name="manager_id" optional="show"/>
+                                    <field name="due_date" optional="show"/>
+                                    <field name="reminder_count" string="Reminders" optional="show"/>
+                                    <field name="acknowledged_on" optional="show"/>
+                                    <field name="sign_error" optional="show" column_invisible="parent.validation_method != 'esign'"/>
+                                    <field name="state" widget="badge"
+                                           decoration-success="state == 'acknowledged'" decoration-danger="state == 'overdue'"
+                                           decoration-info="state in ('notified', 'viewed')" decoration-warning="state == 'pending'"/>
+                                    <button name="action_remind" type="object" string="Remind" icon="fa-bell"
+                                            invisible="state not in ('pending', 'notified', 'viewed', 'overdue')"/>
+                                    <button name="action_open_exempt_wizard" type="object" string="Exempt" icon="fa-user-times"
+                                            invisible="state not in ('pending', 'notified', 'viewed', 'overdue')"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page name="delivery" string="Delivery" invisible="state == 'draft'">
+                            <field name="log_ids" readonly="1">
+                                <list create="false" delete="false" decoration-danger="state == 'failed'" decoration-muted="state == 'skipped'">
+                                    <field name="create_date" string="When"/>
+                                    <field name="employee_id"/>
+                                    <field name="kind"/>
+                                    <field name="channel"/>
+                                    <field name="recipient"/>
+                                    <field name="state" widget="badge" decoration-success="state == 'sent'"
+                                           decoration-danger="state == 'failed'" decoration-warning="state == 'skipped'"/>
+                                    <field name="mail_state" optional="show"/>
+                                    <field name="note"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page name="approval" string="Approval">
+                            <div class="alert alert-info" role="status"
+                                 invisible="state != 'draft' or not require_approval or approval_state == 'approved'">
+                                <b>Step 1</b> enter the approver's email and press <b>Send Code</b>.
+                                <b>Step 2</b> the approver receives a 6-digit code by email and gives it to you.
+                                <b>Step 3</b> press <b>Enter Code</b> and type it. The document shows <i>Approved</i>, with who
+                                and when, the chatter keeps the note, and Circulate becomes available.
+                            </div>
+                            <div class="alert alert-success" role="status" invisible="approval_state != 'approved'">
+                                Approved by <b><field name="approved_by" class="oe_inline" readonly="1"/></b> on
+                                <b><field name="approved_on" class="oe_inline" readonly="1"/></b>.
+                            </div>
+                            <group>
+                                <group string="Approval by Code">
+                                    <field name="approval_state" widget="badge" decoration-success="approval_state == 'approved'"
+                                           decoration-info="approval_state == 'code_sent'" decoration-warning="approval_state == 'none'"/>
+                                    <field name="approver_email" widget="email" placeholder="approver@company.com"
+                                           readonly="approval_state == 'approved' or state != 'draft'"/>
+                                    <field name="approval_code_sent_on" readonly="1" invisible="approval_state != 'code_sent'"/>
+                                    <div colspan="2" class="d-flex flex-wrap gap-2 mt-1" invisible="state != 'draft' or approval_state == 'approved'">
+                                        <button name="action_send_approval_code" type="object" string="Send Code" class="btn btn-primary"
+                                                invisible="approval_state != 'none'" icon="fa-paper-plane"/>
+                                        <button name="action_open_approval_code_wizard" type="object" string="Enter Code" class="btn btn-primary"
+                                                invisible="approval_state != 'code_sent'" icon="fa-key"/>
+                                        <button name="action_send_approval_code" type="object" string="Resend Code" class="btn btn-secondary"
+                                                invisible="approval_state != 'code_sent'" icon="fa-refresh"/>
+                                        <field name="show_sent_code_email" invisible="1"/>
+                                        <button name="action_open_approval_mail" type="object" string="Open the sent email" class="btn btn-link"
+                                                invisible="approval_state != 'code_sent' or not show_sent_code_email" icon="fa-envelope" groups="base.group_system"
+                                                title="Test copies only (training, demo): read the code here. A live server keeps no copy."/>
+                                    </div>
+                                    <div colspan="2" invisible="state != 'draft' or approval_state == 'none'" groups="hr_policy_circular.group_policy_manager">
+                                        <button name="action_reset_approval" type="object" string="Reset Approval" class="btn btn-link p-0"
+                                                icon="fa-undo" confirm="Reset the approval? The approver will have to enter a new code."/>
+                                    </div>
+                                </group>
+                                <group string="Record">
+                                    <field name="approved_by" readonly="require_approval or state == 'closed'"/>
+                                    <field name="approval_date" readonly="require_approval or state == 'closed'"/>
+                                    <field name="approval_reference" readonly="state == 'closed'"/>
+                                    <field name="approval_filename" invisible="1"/>
+                                    <field name="approval_file" filename="approval_filename" readonly="state == 'closed'"/>
+                                </group>
+                            </group>
+                        </page>
+                        <page name="plan" string="Reminders &amp; Escalation">
+                            <group>
+                                <group string="Reminders to the employee">
+                                    <field name="reminder_first_days" readonly="state in ('closed', 'cancelled')"/>
+                                    <field name="reminder_every_days" readonly="state in ('closed', 'cancelled')"/>
+                                    <field name="reminder_max" readonly="state in ('closed', 'cancelled')"/>
+                                </group>
+                                <group string="Escalation to the Reporting Manager">
+                                    <field name="escalation_days" readonly="state in ('closed', 'cancelled')"/>
+                                    <field name="escalation_repeat_days" readonly="state in ('closed', 'cancelled')"/>
+                                </group>
+                            </group>
+                            <p class="text-muted">
+                                Reminders go out through the same channels as the request, in the first scheduled run after the
+                                company's sending hour. The escalation is one message per Reporting Manager listing their pending
+                                employees, with HR in copy.
+                            </p>
+                        </page>
+                        <page name="closure" string="Closure" invisible="state not in ('closed', 'cancelled')">
+                            <group>
+                                <group>
+                                    <field name="closed_on"/>
+                                    <field name="closed_by_id"/>
+                                </group>
+                                <group>
+                                    <field name="ack_exempt"/>
+                                    <field name="ack_not_done"/>
+                                </group>
+                            </group>
+                            <field name="close_reason" placeholder="Reason" readonly="1"/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_policy_document_list" model="ir.ui.view">
+        <field name="name">policy.document.list</field>
+        <field name="model">policy.document</field>
+        <field name="arch" type="xml">
+            <list decoration-muted="state in ('closed', 'cancelled')" decoration-info="state == 'draft'">
+                <field name="name"/>
+                <field name="title"/>
+                <field name="type_id"/>
+                <field name="version" optional="hide"/>
+                <field name="effective_date" optional="show"/>
+                <field name="due_date" optional="show"/>
+                <field name="validation_method" optional="hide"/>
+                <field name="ack_total" string="Requests" sum="Requests"/>
+                <field name="ack_done" string="Acknowledged" sum="Acknowledged"/>
+                <field name="ack_overdue" string="Overdue" sum="Overdue"/>
+                <field name="completion_pct" widget="progressbar"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+                <field name="state" widget="badge" decoration-success="state == 'closed'" decoration-info="state == 'circulation'"
+                       decoration-muted="state == 'cancelled'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_policy_document_kanban" model="ir.ui.view">
+        <field name="name">policy.document.kanban</field>
+        <field name="model">policy.document</field>
+        <field name="arch" type="xml">
+            <kanban default_group_by="state" quick_create="false" records_draggable="false" sample="1">
+                <field name="state"/>
+                <field name="color"/>
+                <templates>
+                    <t t-name="card">
+                        <div class="d-flex flex-column gap-1 p-1">
+                            <div class="d-flex justify-content-between">
+                                <span class="text-muted small"><field name="name"/></span>
+                                <field name="tag_ids" widget="many2many_tags" options="{'color_field': 'color'}"/>
+                            </div>
+                            <div class="fw-bold fs-5"><field name="title"/></div>
+                            <div class="text-muted small">
+                                <field name="type_id"/> · v<field name="version"/>
+                                <t t-if="record.due_date.raw_value"> · due <field name="due_date"/></t>
+                            </div>
+                            <div t-if="record.state.raw_value != 'draft'" class="mt-1">
+                                <field name="completion_pct" widget="progressbar" options="{'editable': false}"/>
+                                <div class="small text-muted">
+                                    <field name="ack_done"/> of <field name="ack_total"/> acknowledged
+                                    <span t-if="record.ack_overdue.raw_value" class="text-danger"> · <field name="ack_overdue"/> overdue</span>
+                                </div>
+                            </div>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="view_policy_document_search" model="ir.ui.view">
+        <field name="name">policy.document.search</field>
+        <field name="model">policy.document</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="title" filter_domain="['|', ('title', 'ilike', self), ('name', 'ilike', self)]" string="Document"/>
+                <field name="type_id"/>
+                <field name="tag_ids"/>
+                <field name="employee_ids" string="Employee" filter_domain="[('ack_ids.employee_id', 'ilike', self)]"/>
+                <filter name="filter_draft" string="Draft" domain="[('state', '=', 'draft')]"/>
+                <filter name="filter_circulation" string="In Circulation" domain="[('state', '=', 'circulation')]"/>
+                <filter name="filter_closed" string="Closed" domain="[('state', '=', 'closed')]"/>
+                <separator/>
+                <filter name="filter_overdue" string="With Overdue" domain="[('ack_overdue', '>', 0)]"/>
+                <filter name="filter_review" string="Review Due" domain="[('review_date', '&lt;=', context_today().strftime('%Y-%m-%d'))]"/>
+                <separator/>
+                <filter name="filter_archived" string="Archived" domain="[('active', '=', False)]"/>
+                <group>
+                    <filter name="group_state" string="Status" context="{'group_by': 'state'}"/>
+                    <filter name="group_type" string="Type" context="{'group_by': 'type_id'}"/>
+                    <filter name="group_method" string="Validation Method" context="{'group_by': 'validation_method'}"/>
+                    <filter name="group_month" string="Circulated Month" context="{'group_by': 'circulated_on:month'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_policy_document" model="ir.actions.act_window">
+        <field name="name">Policies &amp; Circulars</field>
+        <field name="res_model">policy.document</field>
+        <field name="view_mode">list,kanban,form</field>
+        <field name="search_view_id" ref="view_policy_document_search"/>
+        <field name="context">{'search_default_filter_circulation': 1, 'search_default_filter_draft': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Circulate your first policy or circular</p>
+            <p>Upload the approved PDF, pick who must read it, and press <b>Circulate</b>. Every employee gets a personal
+               link; the system reminds the pending ones and keeps the acknowledgement register for audit.</p>
+        </field>
+    </record>
+</odoo>

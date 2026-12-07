@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_policy_notification_log_list" model="ir.ui.view">
+        <field name="name">policy.notification.log.list</field>
+        <field name="model">policy.notification.log</field>
+        <field name="arch" type="xml">
+            <list create="false" delete="false" decoration-danger="state == 'failed'" decoration-muted="state == 'skipped'">
+                <field name="create_date" string="When"/>
+                <field name="document_id"/>
+                <field name="employee_id"/>
+                <field name="kind"/>
+                <field name="channel"/>
+                <field name="recipient"/>
+                <field name="state" widget="badge" decoration-success="state == 'sent'" decoration-danger="state == 'failed'"
+                       decoration-warning="state == 'skipped'"/>
+                <field name="mail_state" optional="show"/>
+                <field name="note"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_policy_notification_log_search" model="ir.ui.view">
+        <field name="name">policy.notification.log.search</field>
+        <field name="model">policy.notification.log</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="document_id"/>
+                <field name="employee_id"/>
+                <field name="recipient"/>
+                <filter name="filter_failed" string="Failed" domain="[('state', '=', 'failed')]"/>
+                <filter name="filter_skipped" string="Skipped" domain="[('state', '=', 'skipped')]"/>
+                <filter name="filter_sent" string="Sent" domain="[('state', '=', 'sent')]"/>
+                <group>
+                    <filter name="group_document" string="Document" context="{'group_by': 'document_id'}"/>
+                    <filter name="group_channel" string="Channel" context="{'group_by': 'channel'}"/>
+                    <filter name="group_kind" string="Kind" context="{'group_by': 'kind'}"/>
+                    <filter name="group_state" string="Result" context="{'group_by': 'state'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_policy_notification_log" model="ir.actions.act_window">
+        <field name="name">Delivery Log</field>
+        <field name="res_model">policy.notification.log</field>
+        <field name="view_mode">list</field>
+        <field name="search_view_id" ref="view_policy_notification_log_search"/>
+        <field name="context">{'search_default_group_document': 1}</field>
+    </record>
+</odoo>

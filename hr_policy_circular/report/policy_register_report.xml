@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_report_policy_register" model="ir.actions.report">
+        <field name="name">Acknowledgement Register</field>
+        <field name="model">policy.document</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">hr_policy_circular.report_policy_register</field>
+        <field name="print_report_name">'Acknowledgement Register - %s' % (object.name or '').replace('/', '-')</field>
+        <field name="binding_model_id" ref="model_policy_document"/>
+        <field name="binding_type">report</field>
+        <field name="group_ids" eval="[(4, ref('hr_policy_circular.group_policy_officer'))]"/>
+    </record>
+
+    <template id="report_policy_register">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="doc">
+                <t t-call="web.external_layout">
+                    <div class="page" style="font-size: 12px;">
+                        <h2 style="margin-bottom: 2px;">Acknowledgement Register</h2>
+                        <div style="color:#5b6a63; margin-bottom: 12px;">
+                            <t t-out="doc.type_id.name"/> <b><t t-out="doc.name"/></b> &#8211; <b><t t-out="doc.title"/></b>
+                            <t t-if="doc.version"> &#183; version <t t-out="doc.version"/></t>
+                        </div>
+                        <table class="table table-sm" style="width: 100%; font-size: 11px; margin-bottom: 14px;">
+                            <tr>
+                                <td style="width: 18%;"><b>Status</b></td>
+                                <td style="width: 32%;"><t t-out="dict(doc._fields['state']._description_selection(doc.env)).get(doc.state)"/></td>
+                                <td style="width: 18%;"><b>Validation</b></td>
+                                <td><t t-out="dict(doc._fields['validation_method']._description_selection(doc.env)).get(doc.validation_method)"/></td>
+                            </tr>
+                            <tr>
+                                <td><b>Effective date</b></td><td><t t-out="doc.effective_date or '-'"/></td>
+                                <td><b>Approved by</b></td><td><t t-out="doc.approved_by or '-'"/><t t-if="doc.approval_date"> on <t t-out="doc.approval_date"/></t></td>
+                            </tr>
+                            <tr>
+                                <td><b>Circulated on</b></td><td><t t-out="doc._register_dt_text(doc.circulated_on)"/> <t t-if="doc.circulated_by_id">by <t t-out="doc.circulated_by_id.name"/></t></td>
+                                <td><b>Due date</b></td><td><t t-out="doc.due_date or '-'"/></td>
+                            </tr>
+                            <tr>
+                                <td><b>Closed on</b></td><td><t t-out="doc._register_dt_text(doc.closed_on)"/> <t t-if="doc.closed_by_id">by <t t-out="doc.closed_by_id.name"/></t></td>
+                                <td><b>File fingerprint</b></td><td style="font-family: monospace; font-size: 9px;"><t t-out="doc.pdf_checksum or '-'"/></td>
+                            </tr>
+                            <tr t-if="doc.close_reason">
+                                <td><b>Closure reason</b></td><td colspan="3"><t t-out="doc.close_reason"/></td>
+                            </tr>
+                        </table>
+
+                        <div style="display: flex; gap: 24px; margin-bottom: 12px; font-size: 12px;">
+                            <span>Requests <b><t t-out="doc.ack_total"/></b></span>
+                            <span>Acknowledged <b><t t-out="doc.ack_done"/></b></span>
+                            <span>Exempted <b><t t-out="doc.ack_exempt"/></b></span>
+                            <span>Pending <b><t t-out="doc.ack_pending"/></b></span>
+                            <span>Not acknowledged at closure <b><t t-out="doc.ack_not_done"/></b></span>
+                            <span>Completion <b><t t-out="doc.completion_pct"/> %</b></span>
+                        </div>
+
+                        <table class="table table-sm table-striped" style="width: 100%; font-size: 10px;">
+                            <thead>
+                                <tr style="background:#e6f4ee;">
+                                    <th>#</th>
+                                    <th>Employee</th>
+                                    <th>Department</th>
+                                    <th>Designation</th>
+                                    <th>Location</th>
+                                    <th>Status</th>
+                                    <th>Acknowledged on</th>
+                                    <th>Via</th>
+                                    <th>Device / network</th>
+                                    <th>Reminders</th>
+                                    <th>Remarks</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <t t-set="states" t-value="dict(doc.env['policy.acknowledgement']._fields['state']._description_selection(doc.env))"/>
+                                <t t-set="channels" t-value="dict(doc.env['policy.acknowledgement']._fields['ack_channel']._description_selection(doc.env))"/>
+                                <tr t-foreach="doc.ack_ids.sorted(key=lambda a: (a.department_id.name or '', a.employee_id.name or ''))" t-as="ack">
+                                    <td><t t-out="ack_index + 1"/></td>
+                                    <td><t t-out="ack.employee_id.name"/></td>
+                                    <td><t t-out="ack.department_id.name or '-'"/></td>
+                                    <td><t t-out="ack.job_id.name or '-'"/></td>
+                                    <td><t t-out="ack.work_location_id.name or '-'"/></td>
+                                    <td><t t-out="states.get(ack.state)"/></td>
+                                    <td><t t-out="doc._register_dt_text(ack.acknowledged_on)"/></td>
+                                    <td><t t-out="channels.get(ack.ack_channel) or '-'"/></td>
+                                    <td style="font-size: 9px;"><t t-out="ack.ack_ip or ''"/><t t-if="ack.ack_user_agent"> &#183; <t t-out="(ack.ack_user_agent or '')[:40]"/></t></td>
+                                    <td><t t-out="ack.reminder_count"/></td>
+                                    <td>
+                                        <t t-if="ack.exempt_reason">Exempted: <t t-out="ack.exempt_reason"/></t>
+                                        <t t-if="ack.closure_note"><t t-out="ack.closure_note"/></t>
+                                        <t t-if="ack.ack_comment">Comment: <t t-out="ack.ack_comment"/></t>
+                                        <t t-if="ack.signed_document_id">Signed copy: <t t-out="ack.signed_document_id.name"/></t>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                        <p style="color:#5b6a63; font-size: 9px; margin-top: 10px;">
+                            Declaration confirmed by each employee: "<t t-out="doc.declaration_text"/>".
+                            Printed on <t t-out="doc._register_dt_text(datetime.datetime.now())"/>. All times are in <t t-out="doc._register_tz()"/>.
+                        </p>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+</odoo>

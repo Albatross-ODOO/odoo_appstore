@@ -1,0 +1,162 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <!-- Step 4: the personal request. Recipients are passed explicitly by the code (email_values),
+             so the template itself carries no address and renders the same for every user. -->
+        <record id="mail_template_policy_request" model="mail.template">
+            <field name="name">Policy: acknowledgement request</field>
+            <field name="model_id" ref="model_policy_acknowledgement"/>
+            <field name="subject">Please acknowledge: {{ object.document_title }}</field>
+            <field name="email_from">{{ object.company_id.email_formatted or user.email_formatted }}</field>
+            <field name="auto_delete" eval="False"/>
+            <field name="body_html" type="html">
+<div style="font-family: Arial, Helvetica, sans-serif; font-size: 14px; color: #222222; line-height: 1.55; max-width: 640px;">
+    <p>Dear <t t-out="object.employee_id.name or ''"/>,</p>
+    <p>
+        A new document needs your acknowledgement:
+        <b><t t-out="object.document_id.type_id.name or ''"/> <t t-out="object.document_id.name or ''"/> &#8211; <t t-out="object.document_title or ''"/></b>
+        <t t-if="object.document_id.version"> (version <t t-out="object.document_id.version"/>)</t>.
+    </p>
+    <t t-if="object.document_id.summary">
+        <div style="background:#f3f8f5; border-left: 4px solid #1f7a5c; padding: 10px 14px; margin: 12px 0;">
+            <t t-out="object.document_id.summary"/>
+        </div>
+    </t>
+    <p>Please read it and confirm before <b><t t-out="object.due_date_text or ''"/></b>.</p>
+    <p style="margin: 20px 0;">
+        <a t-att-href="object.ack_url" style="background:#1f7a5c; color:#ffffff; padding: 11px 20px; text-decoration:none; border-radius: 6px; font-weight: bold; display:inline-block;">Open the document</a>
+    </p>
+    <p style="color:#666666; font-size: 12px;">
+        This link is personal to you. If the button does not open, copy this address into your browser:<br/>
+        <t t-out="object.ack_url or ''"/>
+    </p>
+    <p>Thank you,<br/><t t-out="object.company_id.name or ''"/> &#8211; HR</p>
+</div>
+            </field>
+        </record>
+
+        <!-- Step 6: the reminder. -->
+        <record id="mail_template_policy_reminder" model="mail.template">
+            <field name="name">Policy: acknowledgement reminder</field>
+            <field name="model_id" ref="model_policy_acknowledgement"/>
+            <field name="subject">Reminder: please acknowledge {{ object.document_title }}</field>
+            <field name="email_from">{{ object.company_id.email_formatted or user.email_formatted }}</field>
+            <field name="auto_delete" eval="False"/>
+            <field name="body_html" type="html">
+<div style="font-family: Arial, Helvetica, sans-serif; font-size: 14px; color: #222222; line-height: 1.55; max-width: 640px;">
+    <p>Dear <t t-out="object.employee_id.name or ''"/>,</p>
+    <p>
+        This is a reminder that <b><t t-out="object.document_id.name or ''"/> &#8211; <t t-out="object.document_title or ''"/></b>
+        is still waiting for your acknowledgement.
+        <t t-if="object.state == 'overdue'">The due date (<t t-out="object.due_date_text or ''"/>) has passed.</t>
+        <t t-else="">Please confirm before <b><t t-out="object.due_date_text or ''"/></b>.</t>
+    </p>
+    <p style="margin: 20px 0;">
+        <a t-att-href="object.ack_url" style="background:#1f7a5c; color:#ffffff; padding: 11px 20px; text-decoration:none; border-radius: 6px; font-weight: bold; display:inline-block;">Open the document</a>
+    </p>
+    <p style="color:#666666; font-size: 12px;">Personal link: <t t-out="object.ack_url or ''"/></p>
+    <p>Thank you,<br/><t t-out="object.company_id.name or ''"/> &#8211; HR</p>
+</div>
+            </field>
+        </record>
+
+        <!-- Secure link: the one-time code. The code arrives through the context (never stored). -->
+        <record id="mail_template_policy_code" model="mail.template">
+            <field name="name">Policy: verification code</field>
+            <field name="model_id" ref="model_policy_acknowledgement"/>
+            <field name="subject">Your code to open {{ object.document_title }}</field>
+            <field name="email_from">{{ object.company_id.email_formatted or user.email_formatted }}</field>
+            <field name="auto_delete" eval="True"/>
+            <field name="body_html" type="html">
+<div style="font-family: Arial, Helvetica, sans-serif; font-size: 14px; color: #222222; line-height: 1.55; max-width: 640px;">
+    <p>Dear <t t-out="object.employee_id.name or ''"/>,</p>
+    <p>Your code to open <b><t t-out="object.document_title or ''"/></b> is:</p>
+    <p style="font-size: 28px; letter-spacing: 6px; font-weight: bold; color:#1f7a5c; margin: 12px 0;"><t t-out="ctx.get('policy_code') or ''"/></p>
+    <p style="color:#666666; font-size: 12px;">It is valid for <t t-out="object.company_id.policy_otp_minutes or 10"/> minutes. If you did not request it, please ignore this email.</p>
+</div>
+            </field>
+        </record>
+
+        <!-- Approval: the one-time code for the approver. The code arrives through the context (never stored).
+             Not auto-deleted: HR can read the code under Technical > Emails when no mailbox is at hand (training). -->
+        <record id="mail_template_policy_approval_code" model="mail.template">
+            <field name="name">Policy: approval code</field>
+            <field name="model_id" ref="model_policy_document"/>
+            <field name="subject">Approval code for {{ object.display_name }}</field>
+            <field name="email_from">{{ object.company_id.email_formatted or user.email_formatted }}</field>
+            <field name="auto_delete" eval="False"/>
+            <field name="body_html" type="html">
+<div style="font-family: Arial, Helvetica, sans-serif; font-size: 14px; color: #222222; line-height: 1.55; max-width: 640px;">
+    <p>Dear Approver,</p>
+    <p><t t-out="ctx.get('policy_requester') or 'HR'"/> asks for your approval to circulate
+       <b><t t-out="object.display_name or ''"/></b> (<t t-out="object.type_id.name or ''"/>, version <t t-out="object.version or ''"/>)
+       to the employees.</p>
+    <p>Your approval code is:</p>
+    <p style="font-size: 28px; letter-spacing: 6px; font-weight: bold; color:#1f7a5c; margin: 12px 0;"><t t-out="ctx.get('policy_code') or ''"/></p>
+    <p>Give this code to HR. Entering it records your approval on the document with this email address, the date and the time.
+       It is valid for <t t-out="object.company_id.policy_otp_minutes or 10"/> minutes. If you do not approve, simply do not share the code.</p>
+</div>
+            </field>
+        </record>
+    </data>
+
+    <!-- Step 7: the escalation digest to the Reporting Manager (one per manager, HR in copy). -->
+    <template id="mail_escalation_digest" name="Policy escalation digest">
+        <div style="font-family: Arial, Helvetica, sans-serif; font-size: 14px; color: #222222; line-height: 1.55; max-width: 680px;">
+            <p t-if="manager">Dear <t t-out="manager.name"/>,</p>
+            <p t-else="">Dear HR,</p>
+            <p>
+                <t t-if="manager">The following employee(s) in your team have not acknowledged a document whose due date has passed.</t>
+                <t t-else="">The following employee(s) have an overdue acknowledgement and no reporting manager is set.</t>
+                Please follow up with them.
+            </p>
+            <t t-foreach="by_document.items()" t-as="item">
+                <t t-set="doc" t-value="item[0]"/>
+                <t t-set="doc_acks" t-value="item[1]"/>
+                <p style="margin: 14px 0 4px;"><b><t t-out="doc.name"/> &#8211; <t t-out="doc.title"/></b>
+                    <span style="color:#666;"> (due <t t-out="doc.due_date"/>)</span></p>
+                <table style="border-collapse: collapse; width: 100%; font-size: 13px;">
+                    <tr style="background:#e6f4ee;">
+                        <th style="text-align:left; padding: 6px 8px; border: 1px solid #d6e4dd;">Employee</th>
+                        <th style="text-align:left; padding: 6px 8px; border: 1px solid #d6e4dd;">Department</th>
+                        <th style="text-align:left; padding: 6px 8px; border: 1px solid #d6e4dd;">Status</th>
+                        <th style="text-align:left; padding: 6px 8px; border: 1px solid #d6e4dd;">Reminders</th>
+                    </tr>
+                    <tr t-foreach="doc_acks" t-as="ack">
+                        <td style="padding: 6px 8px; border: 1px solid #d6e4dd;"><t t-out="ack.employee_id.name"/></td>
+                        <td style="padding: 6px 8px; border: 1px solid #d6e4dd;"><t t-out="ack.department_id.name or '-'"/></td>
+                        <td style="padding: 6px 8px; border: 1px solid #d6e4dd;"><t t-out="dict(ack._fields['state']._description_selection(ack.env)).get(ack.state)"/></td>
+                        <td style="padding: 6px 8px; border: 1px solid #d6e4dd;"><t t-out="ack.reminder_count"/></td>
+                    </tr>
+                </table>
+            </t>
+            <p style="margin-top: 16px;">
+                <a t-att-href="base_url + '/mail/view?model=policy.acknowledgement&amp;res_id=' + str(acks[:1].id)"
+                   style="background:#1f7a5c; color:#ffffff; padding: 10px 18px; text-decoration:none; border-radius: 6px; font-weight: bold; display:inline-block;">Open the pending list</a>
+            </p>
+            <p>Thank you,<br/><t t-out="company.name"/> &#8211; HR</p>
+        </div>
+    </template>
+
+    <!-- Step 8: the closure summary to HR copies. -->
+    <template id="mail_closure_summary" name="Policy closure summary">
+        <div style="font-family: Arial, Helvetica, sans-serif; font-size: 14px; color: #222222; line-height: 1.55; max-width: 680px;">
+            <p><b><t t-out="doc.name"/> &#8211; <t t-out="doc.title"/></b> has been closed.</p>
+            <table style="border-collapse: collapse; font-size: 13px;">
+                <tr><td style="padding: 4px 12px 4px 0;">Requests</td><td><b><t t-out="doc.ack_total"/></b></td></tr>
+                <tr><td style="padding: 4px 12px 4px 0;">Acknowledged</td><td><b><t t-out="doc.ack_done"/></b></td></tr>
+                <tr><td style="padding: 4px 12px 4px 0;">Exempted</td><td><b><t t-out="doc.ack_exempt"/></b></td></tr>
+                <tr><td style="padding: 4px 12px 4px 0;">Not acknowledged at closure</td><td><b><t t-out="len(open_acks)"/></b></td></tr>
+                <tr><td style="padding: 4px 12px 4px 0;">Completion</td><td><b><t t-out="doc.completion_pct"/> %</b></td></tr>
+            </table>
+            <t t-if="open_acks">
+                <p style="margin-top: 12px;">Not acknowledged: <t t-out="', '.join(open_acks.employee_id.mapped('name'))"/></p>
+                <p t-if="doc.close_reason">Reason: <t t-out="doc.close_reason"/></p>
+            </t>
+            <p style="margin-top: 16px;">
+                <a t-att-href="base_url + '/mail/view?model=policy.document&amp;res_id=' + str(doc.id)"
+                   style="background:#1f7a5c; color:#ffffff; padding: 10px 18px; text-decoration:none; border-radius: 6px; font-weight: bold; display:inline-block;">Open the document</a>
+            </p>
+        </div>
+    </template>
+</odoo>
