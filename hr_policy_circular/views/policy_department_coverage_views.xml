@@ -1,0 +1,167 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Department Mapping: head counts per department, the "No department" row first; a click opens the employees -->
+    <record id="view_policy_department_coverage_list" model="ir.ui.view">
+        <field name="name">policy.department.coverage.list</field>
+        <field name="model">policy.department.coverage</field>
+        <field name="arch" type="xml">
+            <list action="action_open_employees" type="object" create="false" delete="false" edit="false"
+                  decoration-danger="not department_id and employee_count" decoration-bf="not department_id"
+                  decoration-muted="not department_id and not employee_count">
+                <field name="sequence" column_invisible="True"/>
+                <field name="department_id" column_invisible="True"/>
+                <field name="name" string="Department"/>
+                <field name="parent_id" optional="hide"/>
+                <field name="manager_id" optional="show"/>
+                <field name="company_id" groups="base.group_multi_company" optional="show"/>
+                <field name="employee_count" sum="Employees"/>
+                <field name="no_manager_count" sum="Total"/>
+                <field name="no_contact_count" sum="Total"/>
+                <field name="no_login_count" sum="Total" optional="show"/>
+                <button name="action_open_employees" type="object" string="Open" icon="arrow_forward"
+                        title="Open these employees and set their department, job, manager, email and mobile"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_policy_department_coverage_search" model="ir.ui.view">
+        <field name="name">policy.department.coverage.search</field>
+        <field name="model">policy.department.coverage</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="department_id"/>
+                <field name="manager_id"/>
+                <filter name="filter_unassigned" string="Without department" domain="[('department_id', '=', False)]"/>
+                <filter name="filter_gaps" string="With gaps"
+                        domain="['|', '|', ('no_manager_count', '>', 0), ('no_login_count', '>', 0), ('no_contact_count', '>', 0)]"/>
+                <filter name="filter_empty" string="Empty departments" domain="[('department_id', '!=', False), ('employee_count', '=', 0)]"/>
+                <group>
+                    <filter name="group_parent" string="Parent Department" context="{'group_by': 'parent_id'}"/>
+                    <filter name="group_company" string="Company" context="{'group_by': 'company_id'}" groups="base.group_multi_company"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_policy_department_coverage" model="ir.actions.act_window">
+        <field name="name">Department Mapping</field>
+        <field name="res_model">policy.department.coverage</field>
+        <field name="view_mode">list</field>
+        <field name="search_view_id" ref="view_policy_department_coverage_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No department yet</p>
+            <p>Create departments in Employees &gt; Configuration, then come back here to see who is in each one.</p>
+        </field>
+    </record>
+
+    <!-- The employees behind a number: HR fixes department, job, manager, email and mobile right here -->
+    <record id="view_employee_list_policy_mapping" model="ir.ui.view">
+        <field name="name">hr.employee.list.policy.mapping</field>
+        <field name="model">hr.employee</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <list string="Employee Mapping" editable="bottom" multi_edit="1" create="false" delete="false"
+                  default_order="name" decoration-danger="not department_id" decoration-warning="department_id and not parent_id">
+                <field name="company_id" column_invisible="True"/>
+                <field name="name" readonly="1"/>
+                <field name="department_id" options="{'no_create': True}"/>
+                <field name="job_id" options="{'no_create': True}"/>
+                <field name="parent_id" string="Reporting Manager" options="{'no_create': True}"/>
+                <field name="work_email"/>
+                <field name="mobile_phone"/>
+                <field name="work_location_id" optional="hide" options="{'no_create': True}"/>
+                <field name="user_id" string="Login" readonly="1" optional="show"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_employee_search_policy_mapping" model="ir.ui.view">
+        <field name="name">hr.employee.search.policy.mapping</field>
+        <field name="model">hr.employee</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="department_id"/>
+                <field name="job_id"/>
+                <field name="parent_id" string="Reporting Manager"/>
+                <filter name="filter_no_department" string="Without department" domain="[('department_id', '=', False)]"/>
+                <filter name="filter_no_manager" string="Without reporting manager" domain="[('parent_id', '=', False)]"/>
+                <filter name="filter_no_contact" string="Without email and mobile"
+                        domain="[('work_email', 'in', [False, '']), ('mobile_phone', 'in', [False, ''])]"/>
+                <filter name="filter_no_login" string="Without login" domain="[('user_id', '=', False)]"/>
+                <group>
+                    <filter name="group_department" string="Department" context="{'group_by': 'department_id'}"/>
+                    <filter name="group_manager" string="Reporting Manager" context="{'group_by': 'parent_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- The department picker on a document's Audience tab (list_view_ref): counts and an Employees button per row -->
+    <record id="view_department_list_policy_picker" model="ir.ui.view">
+        <field name="name">hr.department.list.policy.picker</field>
+        <field name="model">hr.department</field>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <list string="Departments" create="false" edit="false" delete="false" decoration-muted="not total_employee">
+                <field name="complete_name" string="Department"/>
+                <field name="manager_id"/>
+                <field name="total_employee" string="Employees"/>
+                <field name="policy_no_manager_count"/>
+                <field name="policy_no_contact_count"/>
+                <button name="action_policy_open_employees" type="object" string="Employees" icon="group"
+                        title="See who is in this department and set department, job, manager, email or mobile"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Read-only twin of the mapping list: what a document's picker, "View employees" and the no-department
+         warning open. Changes are made under Department Mapping only. -->
+    <record id="view_employee_list_policy_readonly" model="ir.ui.view">
+        <field name="name">hr.employee.list.policy.readonly</field>
+        <field name="model">hr.employee</field>
+        <field name="priority">95</field>
+        <field name="arch" type="xml">
+            <list string="Employees" create="false" edit="false" delete="false" default_order="name"
+                  decoration-danger="not department_id" decoration-warning="department_id and not parent_id">
+                <field name="name"/>
+                <field name="department_id"/>
+                <field name="job_id"/>
+                <field name="parent_id" string="Reporting Manager"/>
+                <field name="work_email"/>
+                <field name="mobile_phone"/>
+                <field name="work_location_id" optional="hide"/>
+                <field name="user_id" string="Login" optional="show"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_policy_employee_readonly" model="ir.actions.act_window">
+        <field name="name">Employees</field>
+        <field name="res_model">hr.employee</field>
+        <field name="view_mode">list</field>
+        <field name="view_ids" eval="[(5, 0, 0), (0, 0, {'view_mode': 'list', 'view_id': ref('view_employee_list_policy_readonly')})]"/>
+        <field name="search_view_id" ref="view_employee_search_policy_mapping"/>
+        <field name="target">new</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Nobody here</p>
+            <p>To change who belongs to a department, use Policies &amp; Circulars &gt; Department Mapping.</p>
+        </field>
+    </record>
+
+    <record id="action_policy_employee_mapping" model="ir.actions.act_window">
+        <field name="name">Employee Mapping</field>
+        <field name="res_model">hr.employee</field>
+        <field name="view_mode">list,form</field>
+        <field name="view_ids" eval="[(5, 0, 0),
+            (0, 0, {'view_mode': 'list', 'view_id': ref('view_employee_list_policy_mapping')}),
+            (0, 0, {'view_mode': 'form', 'view_id': ref('hr.view_employee_form')})]"/>
+        <field name="search_view_id" ref="view_employee_search_policy_mapping"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Nobody here</p>
+            <p>Every employee of this group has been mapped. Click a cell to change a department, job, manager, email or mobile;
+               select several rows to set the same value for all of them at once.</p>
+        </field>
+    </record>
+</odoo>

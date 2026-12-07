@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <record id="type_policy" model="policy.document.type">
+        <field name="name">Policy</field>
+        <field name="code">POL</field>
+        <field name="sequence">10</field>
+    </record>
+    <record id="type_circular" model="policy.document.type">
+        <field name="name">Circular</field>
+        <field name="code">CIR</field>
+        <field name="sequence">20</field>
+    </record>
+    <record id="type_notice" model="policy.document.type">
+        <field name="name">Notice</field>
+        <field name="code">NOT</field>
+        <field name="sequence">30</field>
+    </record>
+    <record id="type_sop" model="policy.document.type">
+        <field name="name">SOP</field>
+        <field name="code">SOP</field>
+        <field name="sequence">40</field>
+    </record>
+
+    <record id="tag_hr" model="policy.document.tag">
+        <field name="name">HR</field>
+        <field name="color">5</field>
+    </record>
+    <record id="tag_safety" model="policy.document.tag">
+        <field name="name">Safety</field>
+        <field name="color">1</field>
+    </record>
+    <record id="tag_it" model="policy.document.tag">
+        <field name="name">IT</field>
+        <field name="color">4</field>
+    </record>
+    <record id="tag_finance" model="policy.document.tag">
+        <field name="name">Finance</field>
+        <field name="color">3</field>
+    </record>
+</odoo>

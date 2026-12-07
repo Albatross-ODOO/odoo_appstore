@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_employee_form_policy" model="ir.ui.view">
+        <field name="name">hr.employee.form.policy</field>
+        <field name="model">hr.employee</field>
+        <field name="inherit_id" ref="hr.view_employee_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_view_policy_acks" type="object" class="oe_stat_button" icon="check_box"
+                        groups="hr_policy_circular.group_policy_officer" invisible="not policy_ack_count">
+                    <div class="o_stat_info">
+                        <span class="o_stat_value"><field name="policy_pending_count"/></span>
+                        <span class="o_stat_text">Pending Policies</span>
+                    </div>
+                </button>
+            </xpath>
+            <xpath expr="//notebook" position="inside">
+                <page name="policy_acknowledgements" string="Acknowledgements" groups="hr_policy_circular.group_policy_officer">
+                    <field name="policy_ack_count" invisible="1"/>
+                    <field name="policy_ack_ids" readonly="1">
+                        <list create="false" delete="false" decoration-success="state == 'acknowledged'"
+                              decoration-danger="state == 'overdue'" decoration-muted="state in ('exempted', 'not_acknowledged')">
+                            <field name="document_id"/>
+                            <field name="validation_method" optional="hide"/>
+                            <field name="due_date"/>
+                            <field name="acknowledged_on"/>
+                            <field name="ack_channel" optional="hide"/>
+                            <field name="reminder_count" string="Reminders" optional="hide"/>
+                            <field name="state" widget="badge" decoration-success="state == 'acknowledged'"
+                                   decoration-danger="state == 'overdue'" decoration-info="state in ('notified', 'viewed')"
+                                   decoration-warning="state == 'pending'"/>
+                        </list>
+                    </field>
+                </page>
+            </xpath>
+        </field>
+    </record>
+</odoo>

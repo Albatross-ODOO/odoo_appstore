@@ -1,0 +1,287 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_policy_acknowledgement_form" model="ir.ui.view">
+        <field name="name">policy.acknowledgement.form</field>
+        <field name="model">policy.acknowledgement</field>
+        <field name="arch" type="xml">
+            <form string="Acknowledgement" create="false" duplicate="false">
+                <header>
+                    <field name="is_mine" invisible="1"/>
+                    <field name="is_hr" invisible="1"/>
+                    <field name="is_in_my_team" invisible="1"/>
+                    <field name="can_acknowledge" invisible="1"/>
+                    <field name="can_sign" invisible="1"/>
+                    <field name="document_state" invisible="1"/>
+                    <field name="validation_method" invisible="1"/>
+                    <field name="sign_request_ref" invisible="1"/>
+                    <button name="action_open_acknowledge_wizard" string="Acknowledge" type="object" class="btn-primary"
+                            invisible="not can_acknowledge" data-hotkey="q"/>
+                    <button name="action_open_sign" string="Sign the Document" type="object" class="btn-primary"
+                            invisible="not can_sign" data-hotkey="q"/>
+                    <button name="action_remind" string="Remind Now" type="object"
+                            invisible="not (is_hr or is_in_my_team) or state not in ('pending', 'notified', 'viewed', 'overdue') or document_state != 'circulation'"/>
+                    <button name="action_open_exempt_wizard" string="Exempt" type="object"
+                            invisible="not is_hr or state not in ('pending', 'notified', 'viewed', 'overdue')"/>
+                    <button name="action_reinstate" string="Remove Exemption" type="object"
+                            invisible="not is_hr or state != 'exempted' or document_state != 'circulation'"/>
+                    <button name="action_create_sign_request" string="Create Signature Request" type="object"
+                            invisible="not is_hr or validation_method != 'esign' or sign_request_ref or state not in ('pending', 'notified', 'viewed', 'overdue')"/>
+                    <field name="state" widget="statusbar" statusbar_visible="pending,notified,viewed,acknowledged"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_logs" type="object" class="oe_stat_button" icon="send"
+                                invisible="not is_hr">
+                            <field name="log_count" widget="statinfo" string="Deliveries"/>
+                        </button>
+                    </div>
+                    <div class="oe_title">
+                        <div class="text-muted"><field name="document_type_id" readonly="1" class="oe_inline"/> · <field name="document_id" readonly="1" class="oe_inline" options="{'no_open': True}"/></div>
+                        <h1><field name="document_title" readonly="1"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="employee_id" readonly="1"/>
+                            <field name="department_id" readonly="1"/>
+                            <field name="job_id" readonly="1"/>
+                            <field name="work_location_id" readonly="1"/>
+                            <field name="manager_id" readonly="1"/>
+                        </group>
+                        <group>
+                            <field name="due_date" readonly="not is_hr or state not in ('pending', 'notified', 'viewed', 'overdue')"/>
+                            <field name="validation_method" readonly="1"/>
+                            <field name="acknowledged_on" readonly="1" invisible="not acknowledged_on"/>
+                            <field name="ack_channel" readonly="1" invisible="not ack_channel"/>
+                            <field name="sign_error" readonly="1" invisible="not sign_error" class="text-danger"/>
+                            <field name="exempt_reason" readonly="1" invisible="state != 'exempted'"/>
+                            <field name="closure_note" readonly="1" invisible="state != 'not_acknowledged'"/>
+                        </group>
+                    </group>
+                    <div class="p-3 mb-3 rounded" style="background:#e6f4ee; border:1px solid #bfe3d2;"
+                         invisible="state not in ('pending', 'notified', 'viewed', 'overdue')">
+                        <div class="text-muted small text-uppercase fw-bold mb-1">Declaration</div>
+                        <field name="declaration_text" readonly="1" nolabel="1" class="fw-semibold"/>
+                        <div class="text-muted small mt-2" invisible="not can_acknowledge">Read the document below, then press <b>Acknowledge</b> at the top.</div>
+                        <div class="text-muted small mt-2" invisible="not can_sign">Read the document below, then press <b>Sign the Document</b> at the top.</div>
+                    </div>
+                    <notebook>
+                        <page name="document" string="Document">
+                            <field name="pdf_filename" invisible="1"/>
+                            <field name="pdf_file" widget="pdf_viewer" filename="pdf_filename" readonly="1" nolabel="1"/>
+                            <field name="signed_document_id" readonly="1" invisible="not signed_document_id"/>
+                            <field name="signed_attachment_ids" widget="many2many_binary" readonly="1" invisible="not signed_attachment_ids"/>
+                        </page>
+                        <page name="audit" string="Audit Trail" groups="hr_policy_circular.group_policy_officer">
+                            <group>
+                                <group>
+                                    <field name="notified_on" readonly="1"/>
+                                    <field name="viewed_on" readonly="1"/>
+                                    <field name="reminder_count" readonly="1"/>
+                                    <field name="last_reminder_on" readonly="1"/>
+                                    <field name="escalation_count" readonly="1"/>
+                                    <field name="escalated_on" readonly="1"/>
+                                </group>
+                                <group>
+                                    <field name="ack_user_id" readonly="1"/>
+                                    <field name="ack_ip" readonly="1"/>
+                                    <field name="ack_user_agent" readonly="1"/>
+                                    <field name="ack_file_checksum" readonly="1"/>
+                                    <field name="exempted_by_id" readonly="1" invisible="not exempted_by_id"/>
+                                    <field name="partner_id" readonly="1" groups="base.group_no_one"/>
+                                </group>
+                            </group>
+                            <field name="ack_declaration_text" readonly="1" invisible="not ack_declaration_text"/>
+                            <field name="ack_comment" readonly="1" invisible="not ack_comment"/>
+                        </page>
+                        <page name="delivery" string="Delivery" groups="hr_policy_circular.group_policy_officer">
+                            <field name="log_ids" readonly="1">
+                                <list create="false" delete="false" decoration-danger="state == 'failed'" decoration-muted="state == 'skipped'">
+                                    <field name="create_date" string="When"/>
+                                    <field name="kind"/>
+                                    <field name="channel"/>
+                                    <field name="recipient"/>
+                                    <field name="state" widget="badge" decoration-success="state == 'sent'"
+                                           decoration-danger="state == 'failed'" decoration-warning="state == 'skipped'"/>
+                                    <field name="mail_state" optional="show"/>
+                                    <field name="note"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_policy_acknowledgement_list" model="ir.ui.view">
+        <field name="name">policy.acknowledgement.list</field>
+        <field name="model">policy.acknowledgement</field>
+        <field name="arch" type="xml">
+            <list decoration-success="state == 'acknowledged'" decoration-danger="state == 'overdue'"
+                  decoration-muted="state in ('exempted', 'not_acknowledged')" create="false" multi_edit="0">
+                <header>
+                    <button name="action_remind" type="object" string="Remind Now" groups="hr_policy_circular.group_policy_officer"
+                            invisible="context.get('policy_my_team')"/>
+                    <button name="action_remind" type="object" string="Remind Now" invisible="not context.get('policy_my_team')"/>
+                    <button name="action_open_exempt_wizard" type="object" string="Exempt" groups="hr_policy_circular.group_policy_officer"/>
+                </header>
+                <field name="document_id"/>
+                <field name="employee_id"/>
+                <field name="department_id" optional="show"/>
+                <field name="job_id" optional="hide"/>
+                <field name="work_location_id" optional="hide"/>
+                <field name="manager_id" optional="show"/>
+                <field name="due_date"/>
+                <field name="validation_method" optional="hide"/>
+                <field name="reminder_count" string="Reminders" optional="show"/>
+                <field name="acknowledged_on" optional="show"/>
+                <field name="ack_channel" optional="hide"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+                <field name="state" widget="badge" decoration-success="state == 'acknowledged'" decoration-danger="state == 'overdue'"
+                       decoration-info="state in ('notified', 'viewed')" decoration-warning="state == 'pending'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_policy_acknowledgement_kanban" model="ir.ui.view">
+        <field name="name">policy.acknowledgement.kanban</field>
+        <field name="model">policy.acknowledgement</field>
+        <field name="arch" type="xml">
+            <kanban quick_create="false" create="false" sample="1">
+                <field name="state"/>
+                <templates>
+                    <t t-name="card">
+                        <div class="d-flex flex-column gap-1 p-1">
+                            <div class="fw-bold"><field name="document_title"/></div>
+                            <div><field name="employee_id"/></div>
+                            <div class="text-muted small"><field name="department_id"/> · due <field name="due_date"/></div>
+                            <div><field name="state" widget="badge" decoration-success="state == 'acknowledged'"
+                                        decoration-danger="state == 'overdue'" decoration-info="state in ('notified', 'viewed')"
+                                        decoration-warning="state == 'pending'"/></div>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="view_policy_acknowledgement_pivot" model="ir.ui.view">
+        <field name="name">policy.acknowledgement.pivot</field>
+        <field name="model">policy.acknowledgement</field>
+        <field name="arch" type="xml">
+            <pivot string="Acknowledgements" sample="1">
+                <field name="department_id" type="row"/>
+                <field name="state" type="col"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="view_policy_acknowledgement_graph" model="ir.ui.view">
+        <field name="name">policy.acknowledgement.graph</field>
+        <field name="model">policy.acknowledgement</field>
+        <field name="arch" type="xml">
+            <graph string="Acknowledgements" type="bar" stacked="1" sample="1">
+                <field name="department_id"/>
+                <field name="state"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="view_policy_acknowledgement_calendar" model="ir.ui.view">
+        <field name="name">policy.acknowledgement.calendar</field>
+        <field name="model">policy.acknowledgement</field>
+        <field name="arch" type="xml">
+            <calendar string="Due dates" date_start="due_date" color="document_id" mode="month" quick_create="0" event_open_popup="1">
+                <field name="employee_id"/>
+                <field name="state"/>
+            </calendar>
+        </field>
+    </record>
+
+    <record id="view_policy_acknowledgement_search" model="ir.ui.view">
+        <field name="name">policy.acknowledgement.search</field>
+        <field name="model">policy.acknowledgement</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="employee_id"/>
+                <field name="document_id"/>
+                <field name="department_id"/>
+                <field name="manager_id"/>
+                <field name="job_id"/>
+                <field name="work_location_id"/>
+                <filter name="filter_open" string="Pending" domain="[('state', 'in', ('pending', 'notified', 'viewed', 'overdue'))]"/>
+                <filter name="filter_overdue" string="Overdue" domain="[('state', '=', 'overdue')]"/>
+                <filter name="filter_done" string="Acknowledged" domain="[('state', '=', 'acknowledged')]"/>
+                <filter name="filter_exempt" string="Exempted" domain="[('state', '=', 'exempted')]"/>
+                <filter name="filter_not_done" string="Not Acknowledged at Closure" domain="[('state', '=', 'not_acknowledged')]"/>
+                <filter name="filter_comment" string="With a Comment" domain="[('ack_comment', '!=', False)]"/>
+                <separator/>
+                <filter name="filter_sign_error" string="Signature Request Missing" domain="[('sign_error', '!=', False), ('state', 'in', ('pending', 'notified', 'viewed', 'overdue'))]"/>
+                <filter name="filter_circulating" string="Documents in Circulation" domain="[('document_state', '=', 'circulation')]"/>
+                <separator/>
+                <filter name="filter_mine" string="My Requests" domain="[('employee_id.user_id', '=', uid)]"/>
+                <filter name="filter_team" string="My Team" domain="[('is_in_my_team', '=', True)]"/>
+                <separator/>
+                <filter name="filter_due" string="Due Date" date="due_date"/>
+                <group>
+                    <filter name="group_document" string="Document" context="{'group_by': 'document_id'}"/>
+                    <filter name="group_state" string="Status" context="{'group_by': 'state'}"/>
+                    <filter name="group_department" string="Department" context="{'group_by': 'department_id'}"/>
+                    <filter name="group_location" string="Work Location" context="{'group_by': 'work_location_id'}"/>
+                    <filter name="group_job" string="Designation" context="{'group_by': 'job_id'}"/>
+                    <filter name="group_manager" string="Reporting Manager" context="{'group_by': 'manager_id'}"/>
+                    <filter name="group_month" string="Due Month" context="{'group_by': 'due_date:month'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_policy_acknowledgement" model="ir.actions.act_window">
+        <field name="name">Acknowledgements</field>
+        <field name="res_model">policy.acknowledgement</field>
+        <field name="view_mode">list,kanban,pivot,graph,calendar,form</field>
+        <field name="search_view_id" ref="view_policy_acknowledgement_search"/>
+        <field name="context">{'search_default_filter_circulating': 1, 'search_default_group_document': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No acknowledgement requests yet</p>
+            <p>Requests appear here once a document is circulated: one line per employee, with its status, reminders and audit trail.</p>
+        </field>
+    </record>
+
+    <record id="action_policy_acknowledgement_reporting" model="ir.actions.act_window">
+        <field name="name">Acknowledgement Reporting</field>
+        <field name="res_model">policy.acknowledgement</field>
+        <field name="view_mode">pivot,graph,list</field>
+        <field name="search_view_id" ref="view_policy_acknowledgement_search"/>
+        <field name="context">{'search_default_filter_circulating': 1}</field>
+    </record>
+
+    <record id="action_policy_acknowledgement_my" model="ir.actions.act_window">
+        <field name="name">My Acknowledgements</field>
+        <field name="res_model">policy.acknowledgement</field>
+        <field name="view_mode">list,kanban,form</field>
+        <field name="search_view_id" ref="view_policy_acknowledgement_search"/>
+        <field name="domain">[('employee_id.user_id', '=', uid)]</field>
+        <field name="context">{'search_default_filter_open': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Nothing to acknowledge</p>
+            <p>Documents sent to you for acknowledgement appear here, with your history.</p>
+        </field>
+    </record>
+
+    <record id="action_policy_my_team" model="ir.actions.act_window">
+        <field name="name">My Team</field>
+        <field name="res_model">policy.acknowledgement</field>
+        <field name="view_mode">list,kanban,pivot,form</field>
+        <field name="search_view_id" ref="view_policy_acknowledgement_search"/>
+        <field name="domain">[('is_in_my_team', '=', True)]</field>
+        <field name="context">{'search_default_filter_open': 1, 'search_default_group_document': 1, 'create': False, 'policy_my_team': True}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Nothing in your team</p>
+            <p>My Team is the Reporting Manager's page: it lists the requests of the employees whose <b>Manager</b> you are
+               (Employees &gt; Work Information &gt; Manager), so you can see who has not read a document yet and remind them.
+               Nobody reports to you, or nothing is pending for them.</p>
+        </field>
+    </record>
+</odoo>

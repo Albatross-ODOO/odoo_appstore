@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <record id="portal_alert_policy" model="portal.entry">
+        <field name="name">Document(s) to acknowledge</field>
+        <field name="url">/my/policies?filterby=pending</field>
+        <field name="placeholder_count">policy_pending_count</field>
+        <field name="category">alert</field>
+    </record>
+    <record id="portal_client_policy" model="portal.entry">
+        <field name="name">Policies &amp; Circulars</field>
+        <field name="description">Documents sent to you for acknowledgement, and your history</field>
+        <field name="url">/my/policies</field>
+        <field name="placeholder_count">policy_count</field>
+        <field name="category">client_category</field>
+        <field name="sequence" eval="25"/>
+    </record>
+</odoo>

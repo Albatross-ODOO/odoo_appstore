@@ -1,0 +1,141 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="portal_my_home_menu_policy" name="Portal layout: policies menu entry" inherit_id="portal.portal_breadcrumbs" priority="35">
+        <xpath expr="//ol[hasclass('o_portal_submenu')]" position="inside">
+            <li t-if="page_name == 'policies'" t-attf-class="breadcrumb-item #{'active ' if not ack else ''}">
+                <a t-if="ack" href="/my/policies">Policies &amp; Circulars</a>
+                <t t-else="">Policies &amp; Circulars</t>
+            </li>
+            <li t-if="page_name == 'policies' and ack" class="breadcrumb-item active">
+                <t t-out="ack.document_title"/>
+            </li>
+        </xpath>
+    </template>
+
+    <template id="portal_policy_state_badge" name="Policy acknowledgement state badge">
+        <t t-set="open_states" t-value="('pending', 'notified', 'viewed', 'overdue')"/>
+        <span t-if="ack.state == 'acknowledged'" class="badge rounded-pill text-bg-success">Acknowledged</span>
+        <span t-elif="ack.state == 'overdue'" class="badge rounded-pill text-bg-danger">Overdue</span>
+        <span t-elif="ack.state in open_states and ack.document_state == 'circulation'" class="badge rounded-pill text-bg-warning">To acknowledge</span>
+        <span t-elif="ack.state == 'exempted'" class="badge rounded-pill text-bg-secondary">Exempted</span>
+        <span t-else="" class="badge rounded-pill text-bg-secondary">Closed</span>
+    </template>
+
+    <template id="portal_my_policies" name="My Policies &amp; Circulars">
+        <t t-call="portal.portal_layout">
+            <t t-set="breadcrumbs_searchbar" t-value="True"/>
+            <t t-call="portal.portal_searchbar">
+                <t t-set="title">Policies &amp; Circulars</t>
+            </t>
+            <div t-if="pending_count" class="alert alert-warning d-flex align-items-center gap-2" role="status">
+                <i class="fa fa-exclamation-circle" role="img" aria-label="Attention"/>
+                <span><b t-out="pending_count"/> document(s) are waiting for your acknowledgement.</span>
+            </div>
+            <t t-if="not acks">
+                <p class="alert alert-info">There are no documents for you here.</p>
+            </t>
+            <t t-else="">
+                <t t-call="portal.portal_table">
+                    <thead>
+                        <tr class="active">
+                            <th>Document</th>
+                            <th class="d-none d-md-table-cell">Type</th>
+                            <th>Due</th>
+                            <th class="d-none d-md-table-cell">Acknowledged on</th>
+                            <th class="text-end">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr t-foreach="acks" t-as="ack">
+                            <td>
+                                <a t-attf-href="/my/policies/#{ack.id}"><t t-out="ack.document_title"/></a>
+                                <div class="small text-muted"><t t-out="ack.document_id.name"/><t t-if="ack.document_id.version"> · v<t t-out="ack.document_id.version"/></t></div>
+                            </td>
+                            <td class="d-none d-md-table-cell"><t t-out="ack.document_type_id.name"/></td>
+                            <td><span t-field="ack.due_date"/></td>
+                            <td class="d-none d-md-table-cell"><span t-field="ack.acknowledged_on" t-options="{'widget': 'datetime'}"/></td>
+                            <td class="text-end"><t t-call="hr_policy_circular.portal_policy_state_badge"/></td>
+                        </tr>
+                    </tbody>
+                </t>
+            </t>
+        </t>
+    </template>
+
+    <template id="portal_my_policy" name="Policy document (portal)">
+        <t t-call="portal.portal_layout">
+            <t t-set="open_states" t-value="('pending', 'notified', 'viewed', 'overdue')"/>
+            <t t-set="is_open" t-value="ack.state in open_states and ack.document_state == 'circulation'"/>
+            <div class="row">
+                <div class="col-12 col-lg-8">
+                    <div class="card mb-3">
+                        <div class="card-body">
+                            <div class="text-muted small text-uppercase"><t t-out="ack.document_type_id.name"/> · <t t-out="ack.document_id.name"/><t t-if="ack.document_id.version"> · version <t t-out="ack.document_id.version"/></t></div>
+                            <h3 class="mb-2"><t t-out="ack.document_title"/></h3>
+                            <div class="d-flex flex-wrap gap-3 small text-muted mb-2">
+                                <span t-if="ack.document_id.effective_date">Effective <span t-field="ack.document_id.effective_date"/></span>
+                                <span>Due <span t-field="ack.due_date"/></span>
+                                <span><t t-call="hr_policy_circular.portal_policy_state_badge"/></span>
+                            </div>
+                            <div t-if="ack.document_id.summary" class="p-3 rounded" style="background:#f3f8f5; border-left: 4px solid #1f7a5c;">
+                                <t t-out="ack.document_id.summary"/>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card mb-3">
+                        <div class="card-body p-2">
+                            <iframe t-att-src="viewer_url" style="width:100%; height: 70vh; border: 0;" title="Document"/>
+                            <div class="d-flex flex-wrap gap-3 mt-2 small">
+                                <a t-attf-href="#{pdf_url}?download=1"><i class="fa fa-download"/> Download the PDF</a>
+                                <t t-foreach="ack.document_id.annex_ids" t-as="annex">
+                                    <a t-attf-href="/policy/ack/#{ack.token}/file/#{annex.id}"><i class="fa fa-paperclip"/> <t t-out="annex.name"/></a>
+                                </t>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-12 col-lg-4">
+                    <div class="card">
+                        <div class="card-body">
+                            <div t-if="error" class="alert alert-danger" role="alert"><t t-out="error"/></div>
+                            <t t-if="is_open and ack.validation_method == 'tick'">
+                                <h5>Declaration</h5>
+                                <form t-attf-action="/my/policies/#{ack.id}/acknowledge" method="post">
+                                    <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                                    <div class="form-check mb-3">
+                                        <input class="form-check-input" type="checkbox" name="confirmed" id="policy_confirmed" value="1" required="required"/>
+                                        <label class="form-check-label fw-semibold" for="policy_confirmed"><t t-out="ack.declaration_text"/></label>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label for="policy_comment" class="form-label small text-muted">Comment or question (optional)</label>
+                                        <textarea class="form-control" name="comment" id="policy_comment" rows="2"/>
+                                    </div>
+                                    <button type="submit" class="btn btn-primary w-100">Submit acknowledgement</button>
+                                </form>
+                            </t>
+                            <t t-elif="is_open and ack.validation_method == 'esign'">
+                                <h5>Signature</h5>
+                                <p class="small text-muted"><t t-out="ack.declaration_text"/></p>
+                                <p class="small text-muted">Read the document, then sign it on the next screen. Your signed copy stays attached to this request.</p>
+                                <a t-att-href="sign_link" class="btn btn-primary w-100"><i class="fa fa-pencil"/> Sign the document</a>
+                                <p t-if="ack.sign_error" class="text-danger small mt-2"><t t-out="ack.sign_error"/></p>
+                            </t>
+                            <t t-elif="ack.state == 'acknowledged'">
+                                <h5 class="text-success"><i class="fa fa-check-circle"/> Acknowledged</h5>
+                                <p class="small text-muted mb-1">On <span t-field="ack.acknowledged_on" t-options="{'widget': 'datetime'}"/></p>
+                                <p t-if="ack.ack_declaration_text" class="small"><t t-out="ack.ack_declaration_text"/></p>
+                                <t t-foreach="ack.signed_attachment_ids" t-as="att">
+                                    <a t-attf-href="/policy/ack/#{ack.token}/file/#{att.id}" class="d-block small"><i class="fa fa-file-pdf-o"/> <t t-out="att.name"/></a>
+                                </t>
+                            </t>
+                            <t t-else="">
+                                <h5 class="text-muted">Closed</h5>
+                                <p class="small text-muted">This request is no longer open.</p>
+                            </t>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </t>
+    </template>
+</odoo>

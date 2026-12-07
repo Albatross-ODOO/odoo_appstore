@@ -1,0 +1,170 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- The personal link page for employees without a login (secure link mode) and the fallback pages. -->
+    <template id="public_page" name="Policy acknowledgement page">
+        <t t-set="head">
+            <meta name="viewport" content="width=device-width, initial-scale=1"/>
+            <meta name="robots" content="noindex, nofollow"/>
+            <style>
+                body { margin: 0; font-family: Inter, "Segoe UI", system-ui, -apple-system, sans-serif; background: #f3f8f5; color: #14241e; }
+                .wrap { max-width: 900px; margin: 0 auto; padding: 16px; }
+                .card { background: #ffffff; border: 1px solid #d6e4dd; border-radius: 16px; padding: 18px 18px 20px; margin-bottom: 14px; box-shadow: 0 6px 18px rgba(20,36,30,.06); }
+                .eyebrow { font-size: 11px; letter-spacing: .18em; text-transform: uppercase; color: #5b6a63; font-weight: 700; }
+                h1 { font-size: 22px; margin: 6px 0 8px; line-height: 1.25; }
+                .meta { color: #5b6a63; font-size: 13px; display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 10px; }
+                .summary { background: #f3f8f5; border-left: 4px solid #1f7a5c; padding: 10px 14px; border-radius: 6px; font-size: 14px; }
+                .viewer { width: 100%; height: 68vh; border: 0; border-radius: 10px; background: #e9efec; }
+                .links { display: flex; flex-wrap: wrap; gap: 14px; font-size: 13px; margin-top: 10px; }
+                a { color: #145a43; }
+                .decl { background: #e6f4ee; border: 1px solid #bfe3d2; border-radius: 12px; padding: 14px; margin: 12px 0; }
+                .decl label { display: flex; gap: 10px; align-items: flex-start; font-weight: 600; font-size: 15px; cursor: pointer; }
+                .decl input[type=checkbox] { width: 22px; height: 22px; margin-top: 1px; flex: none; accent-color: #1f7a5c; }
+                textarea, input[type=text], input[type=tel] { width: 100%; box-sizing: border-box; border: 1px solid #c9d8d0; border-radius: 10px; padding: 11px 12px; font-size: 16px; font-family: inherit; }
+                .btn { display: block; width: 100%; box-sizing: border-box; text-align: center; border: 0; border-radius: 12px; padding: 14px; font-size: 16px; font-weight: 700; cursor: pointer; text-decoration: none; margin-top: 10px; }
+                .primary { background: #1f7a5c; color: #ffffff; }
+                .primary:disabled { background: #9fc3b3; cursor: not-allowed; }
+                .soft { background: #eef3f0; color: #14241e; }
+                .err { background: #fdecec; color: #8a1f1f; border: 1px solid #f3bcbc; border-radius: 10px; padding: 10px 12px; font-size: 14px; margin-bottom: 10px; }
+                .ok { background: #e6f4ee; color: #145a43; border: 1px solid #bfe3d2; border-radius: 10px; padding: 12px 14px; font-size: 15px; }
+                .choice { display: flex; gap: 10px; align-items: center; padding: 12px; border: 1px solid #d6e4dd; border-radius: 12px; margin-bottom: 8px; font-size: 15px; cursor: pointer; }
+                .choice input { width: 20px; height: 20px; accent-color: #1f7a5c; }
+                .muted { color: #5b6a63; font-size: 13px; }
+                .code { font-size: 26px; letter-spacing: 8px; text-align: center; }
+                .foot { text-align: center; color: #9fb0a8; font-size: 11px; margin: 14px 0 6px; letter-spacing: .14em; text-transform: uppercase; }
+            </style>
+        </t>
+        <t t-call="web.layout" head="head" title="doc and doc.title or 'Document'">
+            <div class="wrap">
+                <div class="card" style="display:flex; align-items:center; gap: 12px; padding: 12px 16px;">
+                    <img t-if="company.logo" t-att-src="image_data_uri(company.logo)" alt="" style="max-height: 40px; max-width: 140px;"/>
+                    <div>
+                        <div class="eyebrow">Policies &amp; Circulars</div>
+                        <div style="font-weight: 700;"><t t-out="company.name"/></div>
+                    </div>
+                </div>
+
+                <!-- link not valid -->
+                <div t-if="step == 'invalid'" class="card">
+                    <h1>This link is not valid</h1>
+                    <p class="muted">It may have been copied incompletely. Please open the link from your message again or contact HR.</p>
+                </div>
+
+                <!-- signed in as somebody else -->
+                <div t-if="step == 'wrong_user'" class="card">
+                    <h1>This link belongs to another employee</h1>
+                    <p class="muted">You are signed in as <b t-out="request.env.user.name"/>. The document was sent to <b t-out="ack.employee_id.name"/>.</p>
+                    <!-- sign-out is POST-only in this version -->
+                    <form action="/web/session/logout" method="post">
+                        <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                        <input type="hidden" name="redirect" t-attf-value="/policy/ack/#{ack.token}"/>
+                        <button class="btn soft" type="submit">Sign out and open the link again</button>
+                    </form>
+                </div>
+
+                <!-- step 1 of the secure link: choose where the code goes -->
+                <div t-if="step == 'send_code'" class="card">
+                    <div class="eyebrow"><t t-out="doc.type_id.name"/> · <t t-out="doc.name"/></div>
+                    <h1><t t-out="doc.title"/></h1>
+                    <p class="muted">Hello <b t-out="ack.employee_id.name"/>. To open this document, we first send you a one-time code.</p>
+                    <div t-if="error" class="err"><t t-out="error"/></div>
+                    <t t-if="channels">
+                        <form t-attf-action="/policy/ack/#{ack.token}/code" method="post">
+                            <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                            <t t-foreach="channels" t-as="ch">
+                                <label class="choice">
+                                    <input type="radio" name="channel" t-att-value="ch[0]" t-att-checked="'checked' if ch_first else None"/>
+                                    <span><b t-out="ch[1]"/> <span class="muted">to <t t-out="ch[2]"/></span></span>
+                                </label>
+                            </t>
+                            <button class="btn primary" type="submit">Send me the code</button>
+                        </form>
+                    </t>
+                    <t t-else="">
+                        <div class="err">We have no number or email on file to send you a code. Please contact HR.</div>
+                    </t>
+                </div>
+
+                <!-- step 2: enter the code -->
+                <div t-if="step == 'enter_code'" class="card">
+                    <div class="eyebrow"><t t-out="doc.type_id.name"/> · <t t-out="doc.name"/></div>
+                    <h1><t t-out="doc.title"/></h1>
+                    <p class="muted">We sent a 6-digit code to <b t-out="destination"/>. Enter it below.</p>
+                    <div t-if="error" class="err"><t t-out="error"/></div>
+                    <form t-attf-action="/policy/ack/#{ack.token}/verify" method="post">
+                        <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                        <input type="hidden" name="channel" t-att-value="channel"/>
+                        <input class="code" type="tel" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*" placeholder="······" required="required" autofocus="autofocus"/>
+                        <button class="btn primary" type="submit">Open the document</button>
+                    </form>
+                    <p class="muted" style="margin-top: 10px;">Did not receive it? <a t-attf-href="/policy/ack/#{ack.token}">Ask for a new code</a>.</p>
+                </div>
+
+                <!-- the document and the declaration -->
+                <t t-if="step == 'view'">
+                    <div class="card">
+                        <div class="eyebrow"><t t-out="doc.type_id.name"/> · <t t-out="doc.name"/><t t-if="doc.version"> · version <t t-out="doc.version"/></t></div>
+                        <h1><t t-out="doc.title"/></h1>
+                        <div class="meta">
+                            <span>For <b t-out="ack.employee_id.name"/></span>
+                            <span t-if="doc.effective_date">Effective <t t-out="doc.effective_date"/></span>
+                            <span>Please acknowledge by <b t-out="ack.due_date_text"/></span>
+                        </div>
+                        <div t-if="doc.summary" class="summary"><t t-out="doc.summary"/></div>
+                    </div>
+                    <div class="card" style="padding: 10px;">
+                        <iframe class="viewer" t-att-src="viewer_url" title="Document"/>
+                        <div class="links">
+                            <a t-attf-href="#{pdf_url}?download=1">Download the PDF</a>
+                            <t t-foreach="doc.annex_ids" t-as="annex">
+                                <a t-attf-href="/policy/ack/#{ack.token}/file/#{annex.id}"><t t-out="annex.name"/></a>
+                            </t>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <div t-if="error" class="err"><t t-out="error"/></div>
+                        <t t-if="ack.validation_method == 'tick'">
+                            <form t-attf-action="/policy/ack/#{ack.token}/submit" method="post">
+                                <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                                <div class="decl">
+                                    <label><input type="checkbox" name="confirmed" value="1" required="required"/><span t-out="ack.declaration_text"/></label>
+                                </div>
+                                <textarea name="comment" rows="2" placeholder="Comment or question for HR (optional)"/>
+                                <button class="btn primary" type="submit">Submit acknowledgement</button>
+                            </form>
+                        </t>
+                        <t t-else="">
+                            <div class="decl"><span t-out="ack.declaration_text"/></div>
+                            <p class="muted">Read the document, then sign it on the next screen. The signed copy stays attached to your request.</p>
+                            <a class="btn primary" t-att-href="sign_link">Sign the document</a>
+                        </t>
+                    </div>
+                </t>
+
+                <!-- acknowledged -->
+                <div t-if="step == 'done'" class="card">
+                    <div class="eyebrow"><t t-out="doc.type_id.name"/> · <t t-out="doc.name"/></div>
+                    <h1><t t-out="doc.title"/></h1>
+                    <div class="ok">Thank you, <b t-out="ack.employee_id.name"/>. Your acknowledgement was recorded<t t-if="ack.acknowledged_on"> on <t t-out="ack.acknowledged_on_text"/></t>.</div>
+                    <p class="muted" style="margin-top: 10px;" t-if="ack.ack_declaration_text">You confirmed: "<t t-out="ack.ack_declaration_text"/>".</p>
+                    <t t-foreach="ack.signed_attachment_ids" t-as="att">
+                        <a t-attf-href="/policy/ack/#{ack.token}/file/#{att.id}" class="muted" style="display:block;"><t t-out="att.name"/></a>
+                    </t>
+                    <div class="links">
+                        <a t-attf-href="/policy/ack/#{ack.token}/pdf?download=1">Download the document</a>
+                        <a t-if="home_url" t-att-href="home_url">Back to my documents</a>
+                    </div>
+                </div>
+
+                <!-- closed -->
+                <div t-if="step == 'closed'" class="card">
+                    <div class="eyebrow"><t t-out="doc.type_id.name"/> · <t t-out="doc.name"/></div>
+                    <h1><t t-out="doc.title"/></h1>
+                    <p class="muted">This request is no longer open. Please contact HR if you think this is a mistake.</p>
+                    <div class="links"><a t-if="home_url" t-att-href="home_url">Back to my documents</a></div>
+                </div>
+
+                <div class="foot"><t t-out="company.name"/></div>
+            </div>
+        </t>
+    </template>
+</odoo>

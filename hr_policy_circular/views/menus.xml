@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <menuitem id="menu_policy_root" name="Policies &amp; Circulars" sequence="78"
+              web_icon="hr_policy_circular,static/description/icon.png" groups="base.group_user"/>
+
+    <menuitem id="menu_policy_my" name="My Acknowledgements" parent="menu_policy_root" sequence="5"
+              action="action_policy_acknowledgement_my" groups="base.group_user"/>
+    <menuitem id="menu_policy_team" name="My Team" parent="menu_policy_root" sequence="8"
+              action="action_policy_my_team" groups="base.group_user"/>
+
+    <menuitem id="menu_policy_documents" name="Documents" parent="menu_policy_root" sequence="10"
+              action="action_policy_document" groups="hr_policy_circular.group_policy_officer"/>
+    <menuitem id="menu_policy_acknowledgements" name="Acknowledgements" parent="menu_policy_root" sequence="20"
+              action="action_policy_acknowledgement" groups="hr_policy_circular.group_policy_officer"/>
+
+    <menuitem id="menu_policy_mapping" name="Department Mapping" parent="menu_policy_root" sequence="25"
+              action="action_policy_department_coverage" groups="hr.group_hr_user"/>
+
+    <menuitem id="menu_policy_reporting" name="Reporting" parent="menu_policy_root" sequence="30"
+              groups="hr_policy_circular.group_policy_officer"/>
+    <menuitem id="menu_policy_reporting_acks" name="Acknowledgements" parent="menu_policy_reporting" sequence="10"
+              action="action_policy_acknowledgement_reporting"/>
+    <menuitem id="menu_policy_reporting_log" name="Delivery Log" parent="menu_policy_reporting" sequence="20"
+              action="action_policy_notification_log"/>
+
+    <menuitem id="menu_policy_config" name="Configuration" parent="menu_policy_root" sequence="90"
+              groups="hr_policy_circular.group_policy_manager"/>
+    <menuitem id="menu_policy_config_settings" name="Settings" parent="menu_policy_config" sequence="1"
+              action="action_policy_settings" groups="base.group_system"/>
+    <menuitem id="menu_policy_config_types" name="Document Types" parent="menu_policy_config" sequence="10"
+              action="action_policy_document_type"/>
+    <menuitem id="menu_policy_config_tags" name="Categories" parent="menu_policy_config" sequence="20"
+              action="action_policy_document_tag"/>
+</odoo>

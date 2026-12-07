@@ -1,0 +1,27 @@
+id,name,model_id,group_id/id,operation,domain
+access_policy_document_type_user,policy.document.type user,policy.document.type,base.group_user,r,
+access_policy_document_type_officer,policy.document.type officer,policy.document.type,hr_policy_circular.group_policy_officer,r,
+access_policy_document_type_manager,policy.document.type manager,policy.document.type,hr_policy_circular.group_policy_manager,crud,
+access_policy_document_tag_user,policy.document.tag user,policy.document.tag,base.group_user,r,
+access_policy_document_tag_officer,policy.document.tag officer,policy.document.tag,hr_policy_circular.group_policy_officer,cru,
+access_policy_document_tag_manager,policy.document.tag manager,policy.document.tag,hr_policy_circular.group_policy_manager,crud,
+access_policy_document_officer,policy.document officer,policy.document,hr_policy_circular.group_policy_officer,crud,
+access_policy_document_manager,policy.document manager,policy.document,hr_policy_circular.group_policy_manager,crud,
+access_policy_document_user,policy.document employee or reporting manager,policy.document,base.group_user,r,"['|', ('ack_ids.employee_id.user_id', '=', user.id), ('ack_ids.employee_id', 'child_of', user.all_employee_ids.ids)]"
+access_policy_document_portal,policy.document portal employee,policy.document,base.group_portal,r,"[('ack_ids.partner_id', '=', user.partner_id.id)]"
+rule_policy_document_company,policy.document: multi-company,policy.document,,crud,"['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]"
+access_policy_acknowledgement_officer,policy.acknowledgement officer,policy.acknowledgement,hr_policy_circular.group_policy_officer,cru,
+access_policy_acknowledgement_manager,policy.acknowledgement manager,policy.acknowledgement,hr_policy_circular.group_policy_manager,crud,
+access_policy_acknowledgement_user,policy.acknowledgement employee or reporting manager,policy.acknowledgement,base.group_user,r,"['|', ('employee_id.user_id', '=', user.id), ('employee_id', 'child_of', user.all_employee_ids.ids)]"
+access_policy_acknowledgement_portal,policy.acknowledgement portal employee,policy.acknowledgement,base.group_portal,r,"[('partner_id', '=', user.partner_id.id)]"
+rule_policy_acknowledgement_company,policy.acknowledgement: multi-company,policy.acknowledgement,,crud,"['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]"
+access_policy_notification_log_officer,policy.notification.log officer,policy.notification.log,hr_policy_circular.group_policy_officer,cru,
+access_policy_notification_log_manager,policy.notification.log manager,policy.notification.log,hr_policy_circular.group_policy_manager,crud,
+access_policy_notification_log_user,policy.notification.log employee or reporting manager,policy.notification.log,base.group_user,r,"['|', ('acknowledgement_id.employee_id.user_id', '=', user.id), ('acknowledgement_id.employee_id', 'child_of', user.all_employee_ids.ids)]"
+access_policy_circulate_wizard,policy.circulate.wizard,policy.circulate.wizard,hr_policy_circular.group_policy_officer,crud,
+access_policy_close_wizard,policy.close.wizard,policy.close.wizard,hr_policy_circular.group_policy_officer,crud,
+access_policy_exempt_wizard,policy.exempt.wizard,policy.exempt.wizard,hr_policy_circular.group_policy_officer,crud,
+access_policy_acknowledge_wizard,policy.acknowledge.wizard,policy.acknowledge.wizard,base.group_user,crud,
+access_policy_approval_wizard,policy.approval.wizard,policy.approval.wizard,hr_policy_circular.group_policy_officer,crud,
+access_policy_department_coverage_hr,policy.department.coverage hr user,policy.department.coverage,hr.group_hr_user,r,
+rule_policy_department_coverage_company,policy.department.coverage: multi-company,policy.department.coverage,,r,"[('company_id', 'in', company_ids)]"
