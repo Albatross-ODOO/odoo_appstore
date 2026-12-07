@@ -1,10 +1,11 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'HR Policy & Circular Acknowledgement | E-Signature, WhatsApp, Reminders, Audit Register',
-    'summary': 'Circulate HR policies, circulars, notices and SOPs to the right employees; they read and '
-               'acknowledge by a declaration tick or e-signature from email, WhatsApp, SMS, portal or phone. '
-               'Approval by code, automatic reminders, manager escalation and an audit-ready acknowledgement '
-               'register (PDF and Excel) for compliance, ISO and labour inspections.',
+    'summary': 'Policy acknowledgement for HR: circulate company policies, circulars, notices, SOPs, the employee '
+               'handbook and the code of conduct to the right employees; they read and acknowledge by a declaration '
+               'tick, or read and sign with an e-signature, from email, WhatsApp, SMS, portal or phone. Approval by '
+               'code, automatic reminders, manager escalation and an audit-ready acknowledgement register (PDF and '
+               'Excel) for compliance, ISO and labour inspections.',
     'description': """
 HR Policy & Circular Acknowledgement
 ====================================
